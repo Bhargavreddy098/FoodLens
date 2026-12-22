@@ -350,11 +350,18 @@ private fun FoodLensMainApp(
                             recentItems = displayHistory,
                             favoriteItems = localFavorites,
                             cachedProducts = cachedProducts,
+                            preferences = settings.dietaryPreferences,
+                            homeStyle = settings.homeStyle,
+                            onHomeStyleChange = viewModel::setHomeStyle,
                             onSearchQueryChange = viewModel::updateSearchQuery,
                             onScanClick = { navController.navigate(FoodLensRoutes.SCAN) },
                             onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
                             onToggleFavorite = viewModel::toggleFavorite,
                             onCompareClick = { navController.navigate(FoodLensRoutes.COMPARE) },
+                            onCompareProduct = { product ->
+                                viewModel.setCompareSlot(product, asLeft = compareLeft == null)
+                                navController.navigate(FoodLensRoutes.COMPARE)
+                            },
                             onOpenDiscover = { navController.navigate(FoodLensRoutes.DISCOVER) },
                             onViewAllHistory = {
                                 directoryFilterKey = null

@@ -22,8 +22,14 @@ data class LocalAppSettings(
     val language: AppLanguage = AppLanguage.ENGLISH,
     val country: String = "IN",
     val dietaryPreferences: UserDietaryPreferences = UserDietaryPreferences(),
-    val privacyAcceptedForPreferences: Boolean = false
-)
+    val privacyAcceptedForPreferences: Boolean = false,
+    val homeStyle: String = HOME_STYLE_EDITORIAL
+) {
+    companion object {
+        const val HOME_STYLE_EDITORIAL = "editorial"
+        const val HOME_STYLE_DAILY_HUB = "daily_hub"
+    }
+}
 
 class AppPreferencesDataStore(private val context: Context) {
 
@@ -36,6 +42,7 @@ class AppPreferencesDataStore(private val context: Context) {
         val ALLERGENS = stringSetPreferencesKey("allergens")
         val NUTRITION_GOALS = stringSetPreferencesKey("nutrition_goals")
         val PRIVACY_ACCEPTED = booleanPreferencesKey("privacy_accepted_prefs")
+        val HOME_STYLE = stringPreferencesKey("home_style")
     }
 
     val settingsFlow: Flow<LocalAppSettings> = context.foodLensDataStore.data.map { prefs ->
@@ -49,8 +56,20 @@ class AppPreferencesDataStore(private val context: Context) {
                 allergens = prefs[Keys.ALLERGENS] ?: emptySet(),
                 nutritionGoals = prefs[Keys.NUTRITION_GOALS] ?: emptySet()
             ),
-            privacyAcceptedForPreferences = prefs[Keys.PRIVACY_ACCEPTED] ?: false
+            privacyAcceptedForPreferences = prefs[Keys.PRIVACY_ACCEPTED] ?: false,
+            homeStyle = prefs[Keys.HOME_STYLE]?.takeIf {
+                it == LocalAppSettings.HOME_STYLE_EDITORIAL || it == LocalAppSettings.HOME_STYLE_DAILY_HUB
+            } ?: LocalAppSettings.HOME_STYLE_EDITORIAL
         )
+    }
+
+    suspend fun setHomeStyle(style: String) {
+        val safe = if (style == LocalAppSettings.HOME_STYLE_DAILY_HUB) {
+            LocalAppSettings.HOME_STYLE_DAILY_HUB
+        } else {
+            LocalAppSettings.HOME_STYLE_EDITORIAL
+        }
+        context.foodLensDataStore.edit { it[Keys.HOME_STYLE] = safe }
     }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
