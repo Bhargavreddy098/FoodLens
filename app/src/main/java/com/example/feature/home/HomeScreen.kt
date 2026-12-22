@@ -395,7 +395,7 @@ private fun computeHomeAnalytics(
             "Scan a few packaged foods and FoodLens will summarize your protein, fiber, sugar, and processing patterns automatically."
         allergenConflictCount > 0 -> "$allergenConflictCount allergen flag${if (allergenConflictCount == 1) "" else "s"} spotted" to
             "One or more scanned foods may contain ingredients from your allergen list. Tap any item to inspect its warning details."
-        topProteinProduct != null && logProteinG < TARGET_PROTEIN_G -> "Close your protein gap" to
+        topProteinProduct != null && proteinSum < TARGET_PROTEIN_G -> "Close your protein gap" to
             "${topProteinProduct.name} is your highest-protein scan (${NutritionAnalysisEngine.formatNum(productFacts(topProteinProduct).proteinG)}g). ${if (cleanNovaPct != null) "$cleanNovaPct% of your rated scans are whole or lightly processed." else "Keep scanning to track weekly balance."}"
         avgScore != null && avgScore >= 75 -> "Strong weekly balance" to
             "Your scanned foods average $avgScore/100 with $goodCount Grade A/B pick${if (goodCount == 1) "" else "s"}. Compare two items side by side anytime to find an even cleaner swap."
