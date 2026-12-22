@@ -3,21 +3,22 @@ package com.example.feature.product
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,31 +29,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CompareArrows
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.LocalGroceryStore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -72,32 +77,48 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.common.UiState
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensScoreRing
+import com.example.core.designsystem.GroupedDivider
+import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.HeaderCircleButton
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.MacroDonutChart
-import com.example.core.designsystem.NovaBadge
+import com.example.core.designsystem.MacroStackedBar
+import com.example.core.designsystem.MintAccent
+import com.example.core.designsystem.MintSoft
+import com.example.core.designsystem.NovaStepGraphic
+import com.example.core.designsystem.NutriScoreC
+import com.example.core.designsystem.NutriScoreScaleRow
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.gradePlainDescription
+import com.example.core.designsystem.nutriScoreColor
+import com.example.core.designsystem.processingPlainLabel
+import com.example.core.designsystem.tabular
 import com.example.data.repository.ProductLookupResult
 import com.example.domain.model.AiProductExplanation
 import com.example.domain.model.FoodProduct
 import com.example.domain.model.IngredientItem
+import com.example.domain.model.NutriScoreGrade
+import com.example.domain.model.NutrientLevel
 import com.example.domain.model.NutritionBasis
 import com.example.domain.model.UserDietaryPreferences
 import com.example.domain.nutrition.IngredientKnowledgeBase
 import com.example.domain.nutrition.NutritionAnalysisEngine
 
-private enum class AnalysisTab(val label: String) {
-    OVERVIEW("Overview"),
-    NUTRITION("Nutrition"),
-    INGREDIENTS("Ingredients")
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Stitch Screen 1: Product Nutrition Detail.
+ * Warm-paper editorial cards, side-by-side Nutrition Grade & Processing step cards,
+ * deep forest Quick Takeaway card, stacked energy bar, expandable accordions, and sticky bottom CTA.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProductResultScreen(
     barcode: String,
     isLoading: Boolean,
     lookupResult: ProductLookupResult?,
     isFavorite: Boolean,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
     preferences: UserDietaryPreferences,
     aiState: UiState<AiProductExplanation>,
     isSubmittingReport: Boolean,
@@ -115,9 +136,10 @@ fun ProductResultScreen(
 
     val context = LocalContext.current
     var selectedBasis by remember { mutableStateOf(NutritionBasis.PER_100G_OR_ML) }
-    var selectedTab by remember { mutableStateOf(AnalysisTab.OVERVIEW) }
     var selectedIngredient by remember { mutableStateOf<IngredientItem?>(null) }
     var showReportDialog by remember { mutableStateOf(false) }
+    var ingredientsExpanded by remember { mutableStateOf(true) }
+    var extrasExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(barcode) {
         onLoad(false)
@@ -126,518 +148,1102 @@ fun ProductResultScreen(
     val currentProduct = (lookupResult as? ProductLookupResult.Found)?.product
     val semantic = LocalFoodLensColors.current
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                title = { Text("Food Analysis", maxLines = 1, style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("product_back_button")) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (currentProduct != null) {
-                        IconButton(
-                            onClick = { onToggleFavorite(currentProduct) },
-                            modifier = Modifier.testTag("product_favorite_button")
-                        ) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                                contentDescription = if (isFavorite) "Remove from favorites" else "Save to favorites",
-                                tint = if (isFavorite) semantic.negative else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                val score = NutritionAnalysisEngine.computeFoodLensScore(currentProduct).score
-                                val scoreText = score?.let { "FoodLens Index: $it/100" } ?: "Nutri-Score: ${currentProduct.nutriScoreGrade.label}"
-                                val text = "${currentProduct.name} (${currentProduct.barcode}) — $scoreText. Scanned with FoodLens."
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, text)
-                                }
-                                context.startActivity(Intent.createChooser(share, "Share product"))
-                            },
-                            modifier = Modifier.testTag("product_share_button")
-                        ) {
-                            Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share))
-                        }
-                    }
-                }
-            )
+    fun shareProduct(product: FoodProduct) {
+        val score = NutritionAnalysisEngine.computeFoodLensScore(product).score
+        val scoreText = score?.let { "Health Score: $it/100" }
+            ?: "Grade: ${product.nutriScoreGrade.label}"
+        val text = "${product.name} (${product.barcode}) — $scoreText. Checked with FoodLens."
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            when {
-                isLoading || lookupResult == null -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "Analyzing $barcode…",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+        context.startActivity(Intent.createChooser(share, "Share food info"))
+    }
 
-                lookupResult is ProductLookupResult.NotFound -> {
-                    Column(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Contextual Top Bar matching Stitch ProductNutritionDetail.html
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column {
+                    Row(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 520.dp)
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(76.dp)
-                                .clip(CircleShape)
-                                .background(semantic.mintContainer),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = null,
-                                modifier = Modifier.size(36.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                            HeaderCircleButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                                onClick = onBack,
+                                modifier = Modifier.testTag("product_back_button")
                             )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Food Details",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = barcode,
+                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(18.dp))
-                        Text(
-                            text = stringResource(R.string.product_not_found_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.product_not_found_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                            if (currentProduct != null) {
+                                HeaderCircleButton(
+                                    icon = if (isFavorite) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                                    contentDescription = if (isFavorite) "Remove from saved" else "Save food",
+                                    tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+                                    onClick = { onToggleFavorite(currentProduct) },
+                                    modifier = Modifier.testTag("product_favorite_button")
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                when {
+                    isLoading || lookupResult == null -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.height(14.dp))
                             Text(
-                                text = "Barcode ${lookupResult.barcode}",
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelMedium,
+                                text = "Checking food details…",
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Button(
-                            onClick = { onScanLabel(lookupResult.barcode) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .testTag("product_scan_label_button"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(R.string.product_scan_label_cta))
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { onLoad(true) },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(R.string.action_retry))
-                        }
                     }
-                }
 
-                lookupResult is ProductLookupResult.NetworkError -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 520.dp)
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
+                    lookupResult is ProductLookupResult.NotFound -> {
+                        Column(
                             modifier = Modifier
-                                .size(76.dp)
-                                .clip(CircleShape)
-                                .background(semantic.amberContainer),
-                            contentAlignment = Alignment.Center
+                                .fillMaxSize()
+                                .widthIn(max = 520.dp)
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.WarningAmber,
-                                contentDescription = null,
-                                modifier = Modifier.size(36.dp),
-                                tint = semantic.amber
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Text(
+                                text = "We couldn't find this food",
+                                style = MaterialTheme.typography.headlineMedium,
+                                textAlign = TextAlign.Center
                             )
-                        }
-                        Spacer(modifier = Modifier.height(18.dp))
-                        Text("Connection issue", style = MaterialTheme.typography.headlineMedium)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = lookupResult.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Button(
-                            onClick = { onLoad(true) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(R.string.action_retry))
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { onScanLabel(lookupResult.barcode) },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(R.string.product_scan_label_cta))
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Take a photo of the nutrition box on the back to save it on your phone.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(22.dp))
+                            Button(
+                                onClick = { onScanLabel(lookupResult.barcode) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                                    .testTag("product_scan_label_button"),
+                                shape = CircleShape
+                            ) {
+                                Text("Read food label")
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = { onLoad(true) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                shape = CircleShape
+                            ) {
+                                Text("Try again")
+                            }
                         }
                     }
-                }
 
-                lookupResult is ProductLookupResult.Found -> {
-                    val product = lookupResult.product
-                    val assessment = remember(product, selectedBasis, preferences) {
-                        NutritionAnalysisEngine.analyze(product, selectedBasis, preferences)
+                    lookupResult is ProductLookupResult.NetworkError -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .widthIn(max = 520.dp)
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(semantic.amberContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.WarningAmber,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp),
+                                    tint = semantic.amber
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Text("No internet connection", style = MaterialTheme.typography.headlineMedium)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Check your connection and try again, or scan the nutrition box directly.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(22.dp))
+                            Button(
+                                onClick = { onLoad(true) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp),
+                                shape = CircleShape
+                            ) {
+                                Text("Try again")
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = { onScanLabel(lookupResult.barcode) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                shape = CircleShape
+                            ) {
+                                Text("Read food label")
+                            }
+                        }
                     }
-                    val scoreResult = remember(product) {
-                        NutritionAnalysisEngine.computeFoodLensScore(product)
-                    }
-                    val ingredients = remember(product.ingredientsList, product.ingredientsText) {
-                        IngredientKnowledgeBase.parseIngredients(product.ingredientsList, product.ingredientsText)
-                    }
-                    val servingAvailable = product.nutritionPerServing != null || (product.servingSizeValue != null && product.servingSizeValue > 0)
-                    val packageAvailable = product.packageSizeValue != null && product.packageSizeValue > 0
 
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 700.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // A. Product Identity Header (flat hairline surface)
-                        item {
-                            FoodLensCard {
-                                Row(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    ProductThumbnail(
-                                        imageUrl = product.imageUrl,
-                                        contentDescription = product.name,
-                                        size = 72.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(14.dp))
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        if (!product.brand.isNullOrBlank()) {
-                                            Text(
-                                                text = product.brand.uppercase(),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                    lookupResult is ProductLookupResult.Found -> {
+                        val product = lookupResult.product
+                        val assessment = remember(product, selectedBasis, preferences) {
+                            NutritionAnalysisEngine.analyze(product, selectedBasis, preferences)
+                        }
+                        val scoreResult = remember(product) {
+                            NutritionAnalysisEngine.computeFoodLensScore(product)
+                        }
+                        val ingredients = remember(product.ingredientsList, product.ingredientsText) {
+                            IngredientKnowledgeBase.parseIngredients(product.ingredientsList, product.ingredientsText)
+                        }
+                        val (factsForView, _) = remember(product, selectedBasis) {
+                            NutritionAnalysisEngine.resolveFactsForBasis(product, selectedBasis)
+                        }
+                        val servingAvailable = product.nutritionPerServing != null ||
+                            (product.servingSizeValue != null && product.servingSizeValue > 0)
+                        val packageAvailable = product.packageSizeValue != null && product.packageSizeValue > 0
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .widthIn(max = 700.dp),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 16.dp,
+                                bottom = 24.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            // 1. Editorial Product Hero + Circular Health Score Ring
+                            item {
+                                FoodLensCard {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                ProductThumbnail(
+                                                    imageUrl = product.imageUrl,
+                                                    contentDescription = product.name,
+                                                    size = 76.dp
+                                                )
+                                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                    product.brand?.takeIf { it.isNotBlank() }?.let {
+                                                        Text(
+                                                            text = it.uppercase(),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.secondary,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = product.name,
+                                                        style = MaterialTheme.typography.titleLarge,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    val meta = buildList {
+                                                        product.quantityText?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                                        product.nutritionPer100.energyKcal?.let {
+                                                            add("${NutritionAnalysisEngine.formatNum(it)} cal / ${product.baseUnitLabel}")
+                                                        }
+                                                    }.joinToString(" · ")
+                                                    if (meta.isNotEmpty()) {
+                                                        Text(
+                                                            text = meta,
+                                                            style = MaterialTheme.typography.labelSmall.tabular(),
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            FoodLensScoreRing(
+                                                score = scoreResult.score,
+                                                label = "score",
+                                                size = 64.dp,
+                                                strokeWidth = 5.dp,
+                                                captionText = "score"
                                             )
                                         }
-                                        Text(
-                                            text = product.name,
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+
+                                        // Attribute tags divider
+                                        val quickTags = buildList {
+                                            if (NutritionAnalysisEngine.classifySugars(product.nutritionPer100.totalSugarsG, product.isBeverage) == NutrientLevel.LOW) {
+                                                add("Low sugar" to true)
+                                            }
+                                            if ((product.nutritionPer100.fiberG ?: 0.0) >= 6.0) {
+                                                add("High fiber" to false)
+                                            }
+                                            if ((product.nutritionPer100.proteinG ?: 0.0) >= 10.0) {
+                                                add("Good protein" to false)
+                                            }
+                                            if (product.novaGroup == 1) {
+                                                add("Whole food" to true)
+                                            }
+                                            if (assessment.allergenConflicts.isNotEmpty()) {
+                                                add("Allergy alert" to false)
+                                            }
+                                        }
+                                        if (quickTags.isNotEmpty()) {
+                                            HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                quickTags.forEach { (tag, highlight) ->
+                                                    val isAlert = tag == "Allergy alert"
+                                                    Surface(
+                                                        shape = CircleShape,
+                                                        color = when {
+                                                            isAlert -> semantic.negativeContainer
+                                                            highlight -> MaterialTheme.colorScheme.secondaryContainer
+                                                            else -> MaterialTheme.colorScheme.surfaceVariant
+                                                        }
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                        ) {
+                                                            if (highlight) {
+                                                                Icon(
+                                                                    Icons.Outlined.CheckCircle,
+                                                                    contentDescription = null,
+                                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                                    modifier = Modifier.size(13.dp)
+                                                                )
+                                                            }
+                                                            Text(
+                                                                text = tag,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                color = when {
+                                                                    isAlert -> semantic.negative
+                                                                    highlight -> MaterialTheme.colorScheme.onSecondaryContainer
+                                                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                                }
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Allergy Alert Banner (if user's allergies matched)
+                            if (assessment.allergenConflicts.isNotEmpty()) {
+                                item {
+                                    FoodLensCard(
+                                        containerColor = semantic.negativeContainer,
+                                        borderColor = semantic.negative.copy(alpha = 0.35f)
+                                    ) {
                                         Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            modifier = Modifier.padding(14.dp),
+                                            verticalAlignment = Alignment.Top,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = MaterialTheme.colorScheme.surfaceVariant
+                                            Icon(
+                                                Icons.Outlined.WarningAmber,
+                                                contentDescription = null,
+                                                tint = semantic.negative,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(
+                                                    text = "May contain: ${assessment.allergenConflicts.joinToString(", ")}",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = semantic.negative
+                                                )
+                                                Text(
+                                                    text = "Always double-check the back of the package to be safe.",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 2. Side-by-Side Nutrition Grade & How Processed Cards
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    // Food Grade A-E Card
+                                    FoodLensCard(modifier = Modifier.weight(1f)) {
+                                        Column(
+                                            modifier = Modifier.padding(14.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = if (lookupResult.fromCache) "Cached" else "Live",
-                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                                    text = "Food Grade",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = if (product.nutriScoreGrade != NutriScoreGrade.UNKNOWN) {
+                                                        "Grade ${product.nutriScoreGrade.name}"
+                                                    } else "—",
+                                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = nutriScoreColor(product.nutriScoreGrade)
+                                                )
+                                            }
+                                            NutriScoreScaleRow(grade = product.nutriScoreGrade)
+                                            Text(
+                                                text = gradePlainDescription(product.nutriScoreGrade),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    // How Processed Card (1-4 Step Bars)
+                                    FoodLensCard(modifier = Modifier.weight(1f)) {
+                                        Column(
+                                            modifier = Modifier.padding(14.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Processing",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = product.novaGroup?.let { "Level $it" } ?: "—",
+                                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if ((product.novaGroup ?: 0) >= 3) NutriScoreC else MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                            NovaStepGraphic(novaGroup = product.novaGroup)
+                                            Text(
+                                                text = processingPlainLabel(product.novaGroup),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 3. Deep Forest Quick Takeaway (with optional AI Explain button)
+                            item {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = semantic.heroInk,
+                                    border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.AutoAwesome,
+                                                    contentDescription = null,
+                                                    tint = MintAccent,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                                Text(
+                                                    text = "QUICK TAKEAWAY",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = if (semantic.isDark) MintAccent else MintSoft
+                                                )
+                                            }
+                                            Surface(
+                                                onClick = { onExplainWithAi(product) },
+                                                enabled = aiState !is UiState.Loading,
+                                                shape = CircleShape,
+                                                color = Color.White.copy(alpha = if (semantic.isDark) 0.1f else 0.14f),
+                                                modifier = Modifier.testTag("product_explain_ai_button")
+                                            ) {
+                                                Text(
+                                                    text = "Explain simply",
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = semantic.onHeroInk
+                                                )
+                                            }
+                                        }
+
+                                        Text(
+                                            text = buildPlainTakeaway(product, assessment),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (semantic.isDark) {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                Color.White.copy(alpha = 0.94f)
+                                            }
+                                        )
+
+                                        when (aiState) {
+                                            is UiState.Loading -> Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(14.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = MintAccent
+                                                )
+                                                Text(
+                                                    text = "Writing a simpler explanation…",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MintSoft
+                                                )
+                                            }
+                                            is UiState.Success -> {
+                                                if (aiState.data.summary.isNotBlank()) {
+                                                    HorizontalDivider(
+                                                        thickness = 0.5.dp,
+                                                        color = Color.White.copy(alpha = 0.16f)
+                                                    )
+                                                    Text(
+                                                        text = aiState.data.summary,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MintSoft
+                                                    )
+                                                }
+                                            }
+                                            is UiState.Error -> Text(
+                                                text = "Could not load a simpler summary right now.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFFFCD34D)
+                                            )
+                                            UiState.Idle -> Unit
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 4. Nutrition Facts Card with Segmented Serving Toggle & Stacked Bar
+                            item {
+                                FoodLensCard {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "Nutrition Facts",
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                val subtitle = when (selectedBasis) {
+                                                    NutritionBasis.PER_100G_OR_ML -> "Per ${product.baseUnitLabel}"
+                                                    NutritionBasis.PER_SERVING -> product.servingSizeText?.let { "Per serving ($it)" } ?: "Per serving"
+                                                    NutritionBasis.ENTIRE_PACKAGE -> product.quantityText?.let { "Whole pack ($it)" } ?: "Whole pack"
+                                                }
+                                                Text(
+                                                    text = subtitle,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
-                                            Text(
-                                                text = listOfNotNull(product.quantityText, product.barcode).joinToString(" · "),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // B. Allergy Notice Banner (if triggered)
-                        if (assessment.allergenConflicts.isNotEmpty()) {
-                            item {
-                                FoodLensCard(
-                                    containerColor = semantic.negativeContainer,
-                                    borderColor = semantic.negative.copy(alpha = 0.3f)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(14.dp),
-                                        verticalAlignment = Alignment.Top
-                                    ) {
-                                        Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = semantic.negative, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column {
-                                            Text(
-                                                text = "Allergy notice: ${assessment.allergenConflicts.joinToString(", ")}",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = semantic.negative
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.product_allergen_warning),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // C. Precision 0-100 Score Hero
-                        item {
-                            HealthScoreHeroCard(product = product, scoreResult = scoreResult)
-                        }
-
-                        // D. Crisp flat segmented tab switcher
-                        item {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(0.5.dp, semantic.subtleBorder),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(3.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    AnalysisTab.entries.forEach { tab ->
-                                        val isSelected = tab == selectedTab
-                                        Surface(
-                                            onClick = { selectedTab = tab },
-                                            shape = RoundedCornerShape(9.dp),
-                                            color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
-                                            border = if (isSelected) BorderStroke(0.5.dp, semantic.subtleBorder) else null,
-                                            shadowElevation = 0.dp,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(48.dp)
-                                                .testTag("analysis_tab_${tab.name.lowercase()}")
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Text(
-                                                    text = tab.label,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // E. Animated Tab Body
-                        item {
-                            AnimatedContent(
-                                targetState = selectedTab,
-                                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                label = "analysisTabBody"
-                            ) { tab ->
-                                when (tab) {
-                                    AnalysisTab.OVERVIEW -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        AiSummaryCard(
-                                            product = product,
-                                            assessment = assessment,
-                                            aiState = aiState,
-                                            onExplainWithAi = onExplainWithAi
-                                        )
-
-                                        val per100 = product.nutritionPer100
-                                        if (per100.carbohydratesG != null || per100.totalFatG != null || per100.proteinG != null) {
-                                            FoodLensCard {
-                                                Column(
-                                                    modifier = Modifier.padding(16.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Text("Macro snapshot (${product.baseUnitLabel})", style = MaterialTheme.typography.titleMedium)
-                                                        TextButton(onClick = { selectedTab = AnalysisTab.NUTRITION }) {
-                                                            Text("Details")
-                                                        }
+                                            // Segmented toggle
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                border = BorderStroke(0.5.dp, semantic.subtleBorder)
+                                            ) {
+                                                Row(modifier = Modifier.padding(3.dp)) {
+                                                    ServingPill(
+                                                        label = product.baseUnitLabel,
+                                                        selected = selectedBasis == NutritionBasis.PER_100G_OR_ML,
+                                                        onClick = { selectedBasis = NutritionBasis.PER_100G_OR_ML }
+                                                    )
+                                                    if (servingAvailable) {
+                                                        ServingPill(
+                                                            label = "Serving",
+                                                            selected = selectedBasis == NutritionBasis.PER_SERVING,
+                                                            onClick = { selectedBasis = NutritionBasis.PER_SERVING }
+                                                        )
+                                                    } else if (packageAvailable) {
+                                                        ServingPill(
+                                                            label = "Pack",
+                                                            selected = selectedBasis == NutritionBasis.ENTIRE_PACKAGE,
+                                                            onClick = { selectedBasis = NutritionBasis.ENTIRE_PACKAGE }
+                                                        )
                                                     }
-                                                    MacroDonutChart(facts = per100)
                                                 }
                                             }
                                         }
 
-                                        FoodLensCard {
-                                            Column(
-                                                modifier = Modifier.padding(16.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
+                                        if (factsForView != null) {
+                                            MacroStackedBar(facts = factsForView)
+                                        }
+
+                                        Column {
+                                            assessment.nutrientRows.forEachIndexed { idx, row ->
+                                                val isPositiveHigh = row.key in setOf("fiber", "protein")
+                                                val note = when {
+                                                    row.level == NutrientLevel.LOW && !isPositiveHigh -> "Low"
+                                                    row.level == NutrientLevel.HIGH && !isPositiveHigh -> "High"
+                                                    row.level == NutrientLevel.MEDIUM -> "Moderate"
+                                                    row.level == NutrientLevel.HIGH && isPositiveHigh -> "Great source"
+                                                    row.key == "energy" -> "Energy"
+                                                    else -> null
+                                                }
+                                                val noteColor = when {
+                                                    row.level == NutrientLevel.LOW && !isPositiveHigh -> semantic.positive
+                                                    row.level == NutrientLevel.HIGH && isPositiveHigh -> MaterialTheme.colorScheme.secondary
+                                                    row.level == NutrientLevel.HIGH && !isPositiveHigh -> semantic.negative
+                                                    row.level == NutrientLevel.MEDIUM -> semantic.amber
+                                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                                val friendlyLabel = when (row.label) {
+                                                    "Energy" -> "Calories"
+                                                    "Total fat" -> "Total Fat"
+                                                    "Saturated fat" -> "Saturated Fat"
+                                                    "Dietary fiber" -> "Fiber"
+                                                    "Total sugars" -> "Sugar"
+                                                    "Added sugars" -> "Added Sugar"
+                                                    "Carbohydrates" -> "Carbs"
+                                                    else -> row.label
+                                                }
                                                 Row(
-                                                    modifier = Modifier.fillMaxWidth(),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = 10.dp),
                                                     horizontalArrangement = Arrangement.SpaceBetween,
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Text(stringResource(R.string.product_processing_title), style = MaterialTheme.typography.titleMedium)
-                                                    NovaBadge(novaGroup = product.novaGroup)
+                                                    Column {
+                                                        Text(
+                                                            text = friendlyLabel,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            fontWeight = FontWeight.Medium,
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                        if (note != null) {
+                                                            Text(
+                                                                text = note,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = noteColor
+                                                            )
+                                                        }
+                                                    }
+                                                    Text(
+                                                        text = row.value?.let {
+                                                            "${NutritionAnalysisEngine.formatNum(it)}${if (row.unit == "kcal") " cal" else row.unit}"
+                                                        } ?: "—",
+                                                        style = MaterialTheme.typography.bodyLarge.tabular(),
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
                                                 }
+                                                if (idx < assessment.nutrientRows.lastIndex) {
+                                                    GroupedDivider(startIndent = 0.dp)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 5. Expandable Accordions: Ingredients & Allergies + Extra Ingredients
+                            item {
+                                GroupedListSection {
+                                    // Ingredients & allergies
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { ingredientsExpanded = !ingredientsExpanded }
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.LocalGroceryStore,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.secondary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Column {
                                                 Text(
-                                                    text = assessment.novaExplanation ?: "NOVA processing classification is unavailable for this product.",
+                                                    text = "Ingredients & allergies",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                val allergenSub = if (product.allergens.isNotEmpty()) {
+                                                    "Contains: ${product.allergens.joinToString(", ")}"
+                                                } else "No allergies listed"
+                                                Text(
+                                                    text = allergenSub,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (product.allergens.isNotEmpty()) NutriScoreC else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        Icon(
+                                            imageVector = if (ingredientsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    AnimatedVisibility(visible = ingredientsExpanded) {
+                                        Column(
+                                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            if (ingredients.isEmpty()) {
+                                                Text(
+                                                    text = "No ingredients listed for this food yet.",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = "Tap any ingredient to see what it is in plain words.",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    ingredients.forEach { item ->
+                                                        val isAllergen = IngredientKnowledgeBase.matchesDeclaredAllergen(item.name, product.allergens)
+                                                        Surface(
+                                                            onClick = { selectedIngredient = item },
+                                                            shape = CircleShape,
+                                                            color = MaterialTheme.colorScheme.surfaceVariant,
+                                                            border = BorderStroke(
+                                                                width = if (isAllergen) 1.dp else 0.5.dp,
+                                                                color = if (isAllergen) NutriScoreC else semantic.subtleBorder
+                                                            )
+                                                        ) {
+                                                            Text(
+                                                                text = item.name,
+                                                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.onSurface
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    GroupedDivider(startIndent = 0.dp)
+
+                                    // Extra ingredients (Additives)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { extrasExpanded = !extrasExpanded }
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Science,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.secondary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Column {
+                                                Text(
+                                                    text = "Added extras",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = if (product.additives.isEmpty()) {
+                                                        "No extra additives listed"
+                                                    } else {
+                                                        "${product.additives.size} extra ingredient${if (product.additives.size == 1) "" else "s"}"
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                        Icon(
+                                            imageVector = if (extrasExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    AnimatedVisibility(visible = extrasExpanded) {
+                                        Column(
+                                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            if (product.additives.isEmpty()) {
+                                                Text(
+                                                    text = "None listed on this package.",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            } else {
+                                                product.additives.forEach { additive ->
+                                                    val cleanName = additive.removePrefix("en:").replace("-", " ")
+                                                        .replaceFirstChar { it.uppercase() }
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(12.dp),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Text(
+                                                                text = cleanName,
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                fontWeight = FontWeight.Medium,
+                                                                color = MaterialTheme.colorScheme.onSurface
+                                                            )
+                                                            Surface(
+                                                                shape = CircleShape,
+                                                                color = MaterialTheme.colorScheme.secondaryContainer
+                                                            ) {
+                                                                Text(
+                                                                    text = "Listed",
+                                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 6. Healthier Swaps Card
+                            item {
+                                Surface(
+                                    onClick = { onViewAlternatives(product.barcode) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(0.5.dp, semantic.subtleBorder),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("product_alternatives_button")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(40.dp)
+                                                    .clip(CircleShape)
+                                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Outlined.SwapHoriz,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                            Column {
+                                                Text(
+                                                    text = "See healthier swaps",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = "Similar foods with a higher score",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
+                                        Icon(
+                                            Icons.Outlined.SwapHoriz,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary
+                                        )
                                     }
-
-                                    AnalysisTab.NUTRITION -> NutritionBreakdownSection(
-                                        product = product,
-                                        assessment = assessment,
-                                        selectedBasis = selectedBasis,
-                                        servingAvailable = servingAvailable,
-                                        packageAvailable = packageAvailable,
-                                        onSelectBasis = { selectedBasis = it }
-                                    )
-
-                                    AnalysisTab.INGREDIENTS -> IngredientIntelligenceSection(
-                                        product = product,
-                                        ingredients = ingredients,
-                                        onSelectIngredient = { selectedIngredient = it }
-                                    )
                                 }
                             }
-                        }
 
-                        // F. Actions
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                    Button(
-                                        onClick = { onViewAlternatives(product.barcode) },
-                                        modifier = Modifier.weight(1f).height(50.dp).testTag("product_alternatives_button"),
-                                        shape = RoundedCornerShape(14.dp)
-                                    ) {
-                                        Icon(Icons.Outlined.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.product_view_alternatives), maxLines = 1)
-                                    }
-                                    OutlinedButton(
-                                        onClick = { onCompare(product) },
-                                        modifier = Modifier.weight(1f).height(50.dp).testTag("product_compare_button"),
-                                        shape = RoundedCornerShape(14.dp)
-                                    ) {
-                                        Icon(Icons.Outlined.CompareArrows, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.action_compare), maxLines = 1)
-                                    }
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            // Secondary Actions: Scan another / Report wrong info
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
                                     OutlinedButton(
                                         onClick = onScanAnother,
-                                        modifier = Modifier.weight(1f).height(48.dp),
-                                        shape = RoundedCornerShape(14.dp)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(46.dp),
+                                        shape = CircleShape,
+                                        border = BorderStroke(0.5.dp, semantic.subtleBorder)
                                     ) {
-                                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("Scan another", maxLines = 1)
                                     }
                                     OutlinedButton(
                                         onClick = { showReportDialog = true },
-                                        modifier = Modifier.weight(1f).height(48.dp),
-                                        shape = RoundedCornerShape(14.dp)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(46.dp),
+                                        shape = CircleShape,
+                                        border = BorderStroke(0.5.dp, semantic.subtleBorder)
                                     ) {
-                                        Icon(Icons.Outlined.Flag, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Outlined.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Report issue", maxLines = 1)
+                                        Text("Report mistake", maxLines = 1)
                                     }
                                 }
                             }
-                        }
 
-                        // G. Attribution
-                        if (!product.sourceUrl.isNullOrBlank()) {
-                            item {
-                                Surface(
-                                    onClick = {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(product.sourceUrl)))
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                    border = BorderStroke(1.dp, semantic.subtleBorder),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                            // Source attribution
+                            if (!product.sourceUrl.isNullOrBlank()) {
+                                item {
+                                    Surface(
+                                        onClick = {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(product.sourceUrl)))
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(
-                                            text = stringResource(R.string.product_attribution),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Icon(
-                                            Icons.AutoMirrored.Rounded.OpenInNew,
-                                            contentDescription = "Open source record",
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Row(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "Info from Open Food Facts. Tap to view the original page.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Icon(
+                                                Icons.AutoMirrored.Rounded.OpenInNew,
+                                                contentDescription = "Open source",
+                                                modifier = Modifier.size(15.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
+                    }
+                }
+            }
 
-                        item { Spacer(modifier = Modifier.height(12.dp)) }
+            // Sticky Bottom Action Bar matching Stitch ProductNutritionDetail.html
+            if (currentProduct != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                onClick = { onCompare(currentProduct) },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .testTag("product_compare_button")
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.CompareArrows,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Compare food",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            }
+                            Surface(
+                                onClick = { shareProduct(currentProduct) },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(0.5.dp, semantic.subtleBorder),
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .testTag("product_share_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Outlined.Share,
+                                        contentDescription = stringResource(R.string.action_share),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    // Enriched Ingredient Explanation Bottom Sheet
+    // Plain Ingredient Explanation Sheet
     selectedIngredient?.let { item ->
         val isAdditive = IngredientKnowledgeBase.isLikelyAdditive(item.name)
         val isAllergen = currentProduct != null &&
@@ -646,7 +1252,7 @@ fun ProductResultScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
@@ -654,13 +1260,13 @@ fun ProductResultScreen(
                     color = when {
                         isAllergen -> semantic.negativeContainer
                         isAdditive -> semantic.amberContainer
-                        else -> semantic.mintContainer
+                        else -> MaterialTheme.colorScheme.secondaryContainer
                     }
                 ) {
                     Text(
                         text = when {
-                            isAllergen -> "Declared allergen match"
-                            isAdditive -> "Additive / functional ingredient"
+                            isAllergen -> "Common allergy"
+                            isAdditive -> "Added extra"
                             else -> "Ingredient"
                         },
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
@@ -669,7 +1275,7 @@ fun ProductResultScreen(
                         color = when {
                             isAllergen -> semantic.negative
                             isAdditive -> semantic.amber
-                            else -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSecondaryContainer
                         }
                     )
                 }
@@ -678,15 +1284,15 @@ fun ProductResultScreen(
                     style = MaterialTheme.typography.headlineSmall
                 )
                 if (item.explanation != null) {
-                    Text("What it is", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("What it is", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                     Text(item.explanation.whatItIs, style = MaterialTheme.typography.bodyMedium)
-                    Text("Why it is used", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("Why it's in here", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                     Text(item.explanation.whyUsed, style = MaterialTheme.typography.bodyMedium)
-                    Text("Considerations", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("Good to know", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                     Text(item.explanation.considerations, style = MaterialTheme.typography.bodyMedium)
                 } else {
                     Text(
-                        text = "This ingredient is listed on the product label. FoodLens avoids unsupported claims about unfamiliar ingredients — tap \"Explain with AI\" on the Overview tab or verify details on the package.",
+                        text = "This ingredient is listed on the package. Tap \"Explain simply\" above for a plain-English summary.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -700,13 +1306,13 @@ fun ProductResultScreen(
         var reason by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showReportDialog = false },
-            title = { Text(stringResource(R.string.product_report_incorrect)) },
+            title = { Text("Report a mistake") },
             text = {
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it.take(1000) },
-                    label = { Text("What needs correction?") },
-                    placeholder = { Text("e.g., Sugar per 100g differs from package") },
+                    label = { Text("What looks wrong?") },
+                    placeholder = { Text("e.g., Sugar doesn't match the box") },
                     minLines = 3,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -720,7 +1326,7 @@ fun ProductResultScreen(
                     },
                     enabled = reason.isNotBlank() && !isSubmittingReport
                 ) {
-                    Text("Submit")
+                    Text("Send")
                 }
             },
             dismissButton = {
@@ -730,4 +1336,42 @@ fun ProductResultScreen(
             }
         )
     }
+}
+
+@Composable
+private fun ServingPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun buildPlainTakeaway(
+    product: FoodProduct,
+    assessment: com.example.domain.model.NutritionAssessment
+): String {
+    val parts = mutableListOf<String>()
+    if (assessment.strengths.isNotEmpty()) {
+        parts.add(assessment.strengths.first())
+    }
+    if (assessment.concerns.isNotEmpty()) {
+        parts.add("Watch out: ${assessment.concerns.first().lowercase()}.")
+    }
+    if (parts.isEmpty()) {
+        return "${product.name} is rated ${gradePlainDescription(product.nutriScoreGrade).lowercase()}. Check the nutrition list below for the full picture."
+    }
+    return parts.joinToString(" ")
 }

@@ -41,7 +41,7 @@
     <string name="product_nutrition_title">పోషణ వివరాలు</string>
     <string name="product_ingredients_title">పదార్థాలు</string>
     <string name="product_allergens_title">అలెర్జెన్లు</string>
-    <string name="product_processing_title">ఆహార ప్రాసెసింగ్ (NOVA)</string>
+    <string name="product_processing_title">ఎంత ప్రాసెస్ చేయబడింది</string>
     <string name="history_title">స్కాన్ చరిత్ర</string>
     <string name="favorites_title">ఇష్టమైనవి</string>
     <string name="profile_title">ప్రొఫైల్</string>

@@ -30,6 +30,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,9 +47,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
+import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.rounded.Close
@@ -91,6 +94,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.core.designsystem.MintAccent
 import com.example.core.utilities.BarcodeValidator
 import com.example.feature.home.ManualBarcodeDialog
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -102,10 +106,21 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "BarcodeScanner"
 
+private enum class ScannerMode(val label: String, val hint: String) {
+    BARCODE("Barcode", "Line up the barcode inside the box"),
+    LABEL("Food label", "Hold steady over the nutrition box"),
+    PHOTO("From photo", "Pick a clear photo of the barcode")
+}
+
+/**
+ * Stitch Screen 2: Barcode & Label Scanner.
+ * Full dark-mode camera HUD with emerald corner brackets, mode switcher, and friendly plain text.
+ */
 @Composable
 fun BarcodeScannerScreen(
     onBarcodeDetected: (String) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onOpenLabelScanner: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onClose)
 
@@ -124,6 +139,7 @@ fun BarcodeScannerScreen(
     var cameraRef by remember { mutableStateOf<Camera?>(null) }
     var showManualDialog by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var selectedMode by remember { mutableStateOf(ScannerMode.BARCODE) }
     val scanLocked = remember { AtomicBoolean(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -168,15 +184,15 @@ fun BarcodeScannerScreen(
                         if (firstRaw != null) {
                             handleDetectedRaw(firstRaw)
                         } else {
-                            statusMessage = "No supported barcode found in that image."
+                            statusMessage = "We didn't spot a barcode in that photo."
                         }
                     }
                     .addOnFailureListener {
-                        statusMessage = "Could not read barcode from image."
+                        statusMessage = "We couldn't read that photo. Try a clearer one."
                     }
             } catch (e: Exception) {
                 Log.w(TAG, "Gallery scan failed", e)
-                statusMessage = "Could not open selected image."
+                statusMessage = "We couldn't open that photo."
             }
         }
     }
@@ -196,7 +212,7 @@ fun BarcodeScannerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0A110D))
+            .background(Color(0xFF070A08))
     ) {
         if (hasCameraPermission) {
             CameraPreviewWithAnalyzer(
@@ -208,7 +224,7 @@ fun BarcodeScannerScreen(
             )
             ScannerOverlayFrame()
         } else {
-            // Refined permission fallback UI
+            // Permission fallback UI
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -233,13 +249,13 @@ fun BarcodeScannerScreen(
                 }
                 Spacer(modifier = Modifier.height(22.dp))
                 Text(
-                    text = stringResource(R.string.scanner_permission_title),
+                    text = "Allow camera access",
                     style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = stringResource(R.string.scanner_permission_body),
+                    text = "FoodLens uses your camera on your phone to scan barcodes. No photos are uploaded.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -247,13 +263,13 @@ fun BarcodeScannerScreen(
                 Spacer(modifier = Modifier.height(26.dp))
                 Button(
                     onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
                         .testTag("scanner_allow_camera_button")
                 ) {
-                    Text(stringResource(R.string.scanner_allow_camera))
+                    Text("Turn on camera")
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
@@ -263,30 +279,30 @@ fun BarcodeScannerScreen(
                         }
                         context.startActivity(intent)
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
                         .testTag("scanner_open_settings_button")
                 ) {
-                    Text(stringResource(R.string.scanner_open_settings))
+                    Text("Open phone settings")
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = { showManualDialog = true },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
                     Icon(Icons.Outlined.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.scanner_manual_entry))
+                    Text("Type barcode instead")
                 }
             }
         }
 
-        // Minimalist frosted floating top bar
+        // Top Camera HUD matching Stitch BarcodeScanner.html
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -297,17 +313,20 @@ fun BarcodeScannerScreen(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFF0E1813).copy(alpha = 0.62f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                color = Color(0xFF121815).copy(alpha = 0.85f),
+                border = BorderStroke(1.dp, Color(0xFF232D28))
             ) {
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.testTag("scanner_close_button")
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("scanner_close_button")
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.action_close),
-                        tint = Color.White
+                        tint = Color(0xFFF3F5F4),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -315,8 +334,8 @@ fun BarcodeScannerScreen(
             if (hasCameraPermission) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF0E1813).copy(alpha = 0.62f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                    color = Color(0xFF121815).copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, Color(0xFF232D28))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -327,79 +346,137 @@ fun BarcodeScannerScreen(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF4AD098))
+                                .background(MintAccent)
                         )
                         Text(
-                            text = "FoodLens Scan",
-                            style = MaterialTheme.typography.labelLarge,
+                            text = "Ready to scan",
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            color = Color(0xFFF3F5F4)
                         )
                     }
                 }
 
-                Surface(
-                    shape = CircleShape,
-                    color = if (torchEnabled) Color(0xFFF3B34C).copy(alpha = 0.28f) else Color(0xFF0E1813).copy(alpha = 0.62f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (torchEnabled) Color(0xFFF3B34C).copy(alpha = 0.6f) else Color.White.copy(alpha = 0.14f)
-                    )
-                ) {
-                    IconButton(
-                        onClick = {
-                            val next = !torchEnabled
-                            torchEnabled = next
-                            cameraRef?.cameraControl?.enableTorch(next)
-                        },
-                        modifier = Modifier.testTag("scanner_torch_button")
-                    ) {
-                        Icon(
-                            imageVector = if (torchEnabled) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
-                            contentDescription = stringResource(R.string.scanner_torch_toggle),
-                            tint = if (torchEnabled) Color(0xFFFFD97D) else Color.White
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF121815).copy(alpha = 0.85f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (torchEnabled) MintAccent.copy(alpha = 0.7f) else Color(0xFF232D28)
                         )
+                    ) {
+                        IconButton(
+                            onClick = {
+                                val next = !torchEnabled
+                                torchEnabled = next
+                                cameraRef?.cameraControl?.enableTorch(next)
+                            },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag("scanner_torch_button")
+                        ) {
+                            Icon(
+                                imageVector = if (torchEnabled) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
+                                contentDescription = "Toggle flashlight",
+                                tint = if (torchEnabled) MintAccent else Color(0xFFF3F5F4),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF121815).copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, Color(0xFF232D28))
+                    ) {
+                        IconButton(
+                            onClick = { showManualDialog = true },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Keyboard,
+                                contentDescription = "Type barcode",
+                                tint = Color(0xFFF3F5F4),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Elegant floating bottom dock
+        // Bottom controls: Hint + 3-Mode Switcher + Frosted Action Card
         if (hasCameraPermission) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 22.dp),
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                Text(
+                    text = statusMessage ?: selectedMode.hint,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFF3F5F4).copy(alpha = 0.92f),
+                    textAlign = TextAlign.Center
+                )
+
+                // 3-Mode Segmented Switcher matching Stitch
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF0E1813).copy(alpha = 0.68f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                    color = Color(0xFF121815).copy(alpha = 0.90f),
+                    border = BorderStroke(1.dp, Color(0xFF232D28))
                 ) {
-                    Text(
-                        text = statusMessage ?: stringResource(R.string.scanner_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.94f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ScannerMode.entries.forEach { mode ->
+                            val selected = selectedMode == mode
+                            Surface(
+                                shape = CircleShape,
+                                color = if (selected) MintAccent else Color.Transparent,
+                                modifier = Modifier.clickable {
+                                    selectedMode = mode
+                                    statusMessage = null
+                                    if (mode == ScannerMode.PHOTO) {
+                                        photoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    } else if (mode == ScannerMode.LABEL && onOpenLabelScanner != null) {
+                                        onOpenLabelScanner()
+                                    }
+                                }
+                            ) {
+                                Text(
+                                    text = mode.label,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) Color(0xFF022C22) else Color(0xFF9CA8A2)
+                                )
+                            }
+                        }
+                    }
                 }
 
+                // Bottom Frosted Action Card
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = Color(0xFF0E1813).copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF121815).copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, Color(0xFF232D28)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
                             onClick = {
@@ -407,43 +484,59 @@ fun BarcodeScannerScreen(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.White.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                            color = Color(0xFF19211D),
+                            border = BorderStroke(1.dp, Color(0xFF232D28)),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(50.dp)
+                                .height(46.dp)
                                 .testTag("scanner_gallery_button")
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.scanner_gallery), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                                Icon(
+                                    Icons.Outlined.PhotoLibrary,
+                                    contentDescription = null,
+                                    tint = Color(0xFFF3F5F4),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Pick photo",
+                                    color = Color(0xFFF3F5F4),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
 
                         Surface(
                             onClick = { showManualDialog = true },
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF33B680),
+                            shape = CircleShape,
+                            color = MintAccent,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(50.dp)
+                                .height(46.dp)
                                 .testTag("scanner_manual_button")
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Outlined.QrCode2, contentDescription = null, tint = Color(0xFF062114), modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(R.string.scanner_manual_entry),
-                                    color = Color(0xFF062114),
-                                    style = MaterialTheme.typography.labelLarge,
+                                    text = "Type barcode",
+                                    color = Color(0xFF022C22),
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = Color(0xFF022C22),
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
@@ -544,8 +637,8 @@ private fun CameraPreviewWithAnalyzer(
 private fun ScannerOverlayFrame() {
     val infiniteTransition = rememberInfiniteTransition(label = "scannerAnim")
     val lineProgress by infiniteTransition.animateFloat(
-        initialValue = 0.1f,
-        targetValue = 0.9f,
+        initialValue = 0.14f,
+        targetValue = 0.86f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -553,7 +646,7 @@ private fun ScannerOverlayFrame() {
         label = "scanLineY"
     )
     val bracketAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
+        initialValue = 0.82f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1400, easing = LinearEasing),
@@ -567,58 +660,54 @@ private fun ScannerOverlayFrame() {
             .fillMaxSize()
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     ) {
-        val frameWidth = size.width * 0.78f
-        val frameHeight = frameWidth * 0.56f
+        val frameWidth = size.width * 0.72f
+        val frameHeight = frameWidth * 0.64f
         val left = (size.width - frameWidth) / 2f
-        val top = (size.height - frameHeight) / 2f - 28.dp.toPx()
+        val top = (size.height - frameHeight) / 2f - 52.dp.toPx()
 
-        drawRect(color = Color(0xFF060B08).copy(alpha = 0.54f))
+        drawRect(color = Color(0xFF070A08).copy(alpha = 0.56f))
 
         drawRoundRect(
             color = Color.Transparent,
             topLeft = Offset(left, top),
             size = Size(frameWidth, frameHeight),
-            cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
+            cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx()),
             blendMode = BlendMode.Clear
         )
 
-        drawRoundRect(
-            color = Color.White.copy(alpha = 0.22f),
-            topLeft = Offset(left, top),
-            size = Size(frameWidth, frameHeight),
-            cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
-            style = Stroke(width = 0.75.dp.toPx())
-        )
-
         val scanY = top + frameHeight * lineProgress
-        val mint = Color(0xFF4CC792)
         drawLine(
             brush = Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, mint.copy(alpha = 0.9f), mint, mint.copy(alpha = 0.9f), Color.Transparent),
+                colors = listOf(
+                    Color.Transparent,
+                    MintAccent.copy(alpha = 0.9f),
+                    MintAccent,
+                    MintAccent.copy(alpha = 0.9f),
+                    Color.Transparent
+                ),
                 startX = left + 16.dp.toPx(),
                 endX = left + frameWidth - 16.dp.toPx()
             ),
             start = Offset(left + 16.dp.toPx(), scanY),
             end = Offset(left + frameWidth - 16.dp.toPx(), scanY),
-            strokeWidth = 2.dp.toPx(),
+            strokeWidth = 3.dp.toPx(),
             cap = StrokeCap.Round
         )
 
-        val cornerLen = 26.dp.toPx()
+        val cornerLen = 28.dp.toPx()
         val strokeW = 3.dp.toPx()
-        val inset = 4.dp.toPx()
-        val tickColor = Color.White.copy(alpha = bracketAlpha)
+        val tickColor = MintAccent.copy(alpha = bracketAlpha)
         // Top-left
-        drawLine(tickColor, Offset(left, top + cornerLen), Offset(left, top + inset), strokeW, StrokeCap.Round)
-        drawLine(tickColor, Offset(left + inset, top), Offset(left + cornerLen, top), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left, top + cornerLen), Offset(left, top), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left, top), Offset(left + cornerLen, top), strokeW, StrokeCap.Round)
         // Top-right
-        drawLine(tickColor, Offset(left + frameWidth - cornerLen, top), Offset(left + frameWidth - inset, top), strokeW, StrokeCap.Round)
-        drawLine(tickColor, Offset(left + frameWidth, top + inset), Offset(left + frameWidth, top + cornerLen), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left + frameWidth - cornerLen, top), Offset(left + frameWidth, top), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left + frameWidth, top), Offset(left + frameWidth, top + cornerLen), strokeW, StrokeCap.Round)
         // Bottom-left
-        drawLine(tickColor, Offset(left, top + frameHeight - cornerLen), Offset(left, top + frameHeight - inset), strokeW, StrokeCap.Round)
-        drawLine(tickColor, Offset(left + inset, top + frameHeight), Offset(left + cornerLen, top + frameHeight), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left, top + frameHeight - cornerLen), Offset(left, top + frameHeight), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left, top + frameHeight), Offset(left + cornerLen, top + frameHeight), strokeW, StrokeCap.Round)
         // Bottom-right
-        drawLine(tickColor, Offset(left + frameWidth - cornerLen, top + frameHeight), Offset(left + frameWidth - inset, top + frameHeight), strokeW, StrokeCap.Round)
-        drawLine(tickColor, Offset(left + frameWidth, top + frameHeight - cornerLen), Offset(left + frameWidth, top + frameHeight - inset), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left + frameWidth - cornerLen, top + frameHeight), Offset(left + frameWidth, top + frameHeight), strokeW, StrokeCap.Round)
+        drawLine(tickColor, Offset(left + frameWidth, top + frameHeight - cornerLen), Offset(left + frameWidth, top + frameHeight), strokeW, StrokeCap.Round)
     }
 }

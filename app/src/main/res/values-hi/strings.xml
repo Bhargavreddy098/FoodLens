@@ -41,7 +41,7 @@
     <string name="product_nutrition_title">पोषण विवरण</string>
     <string name="product_ingredients_title">सामग्री</string>
     <string name="product_allergens_title">एलर्जन</string>
-    <string name="product_processing_title">खाद्य प्रसंस्करण (NOVA)</string>
+    <string name="product_processing_title">यह कितना प्रोसेस्ड है</string>
     <string name="history_title">स्कैन इतिहास</string>
     <string name="favorites_title">पसंदीदा</string>
     <string name="profile_title">प्रोफ़ाइल</string>

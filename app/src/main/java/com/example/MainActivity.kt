@@ -4,35 +4,40 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +66,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.core.designsystem.FoodLensTheme
+import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.firebase.configureAppCheck
 import com.example.core.navigation.FoodLensRoutes
 import com.example.di.AppContainer
@@ -69,6 +74,7 @@ import com.example.domain.model.ThemeMode
 import com.example.feature.alternatives.AlternativesScreen
 import com.example.feature.authentication.attemptAutoSignIn
 import com.example.feature.comparison.ComparisonScreen
+import com.example.feature.discover.DiscoverScreen
 import com.example.feature.favorites.FavoritesScreen
 import com.example.feature.history.HistoryScreen
 import com.example.feature.home.FoodLensViewModel
@@ -101,20 +107,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class BottomNavDestination(
+private data class PillNavItem(
     val route: String,
-    val labelRes: Int,
+    val contentDesc: String,
     val icon: ImageVector,
-    val selectedIcon: ImageVector,
-    val isCenterScan: Boolean = false
+    val selectedIcon: ImageVector
 )
 
-private val bottomDestinations = listOf(
-    BottomNavDestination(FoodLensRoutes.HOME, R.string.nav_home, Icons.Outlined.Home, Icons.Rounded.Home),
-    BottomNavDestination(FoodLensRoutes.HISTORY, R.string.nav_history, Icons.Outlined.History, Icons.Rounded.History),
-    BottomNavDestination(FoodLensRoutes.SCAN, R.string.nav_scan, Icons.Outlined.QrCodeScanner, Icons.Outlined.QrCodeScanner, isCenterScan = true),
-    BottomNavDestination(FoodLensRoutes.FAVORITES, R.string.nav_favorites, Icons.Outlined.FavoriteBorder, Icons.Rounded.Favorite),
-    BottomNavDestination(FoodLensRoutes.PROFILE, R.string.nav_profile, Icons.Outlined.Person, Icons.Rounded.Person)
+private val pillNavItems = listOf(
+    PillNavItem(FoodLensRoutes.HOME, "Home", Icons.Outlined.Home, Icons.Rounded.Home),
+    PillNavItem(FoodLensRoutes.HISTORY, "Scanned foods", Icons.Outlined.Inventory2, Icons.Rounded.Inventory2),
+    PillNavItem(FoodLensRoutes.COMPARE, "Compare foods", Icons.Outlined.CompareArrows, Icons.Outlined.CompareArrows),
+    PillNavItem(FoodLensRoutes.PROFILE, "Settings", Icons.Outlined.Settings, Icons.Rounded.Settings)
 )
 
 @Composable
@@ -190,6 +194,7 @@ private fun FoodLensRoot(appContainer: AppContainer) {
         } else {
             FoodLensMainApp(
                 viewModel = viewModel,
+                useDarkTheme = useDarkTheme,
                 currentUserDisplayName = currentUser?.displayName,
                 currentUserEmail = currentUser?.email,
                 currentUserPhotoUrl = currentUser?.photoUrl?.toString(),
@@ -207,6 +212,7 @@ private fun FoodLensRoot(appContainer: AppContainer) {
 @Composable
 private fun FoodLensMainApp(
     viewModel: FoodLensViewModel,
+    useDarkTheme: Boolean,
     currentUserDisplayName: String?,
     currentUserEmail: String?,
     currentUserPhotoUrl: String?,
@@ -222,6 +228,7 @@ private fun FoodLensMainApp(
     val localHistory by viewModel.localHistory.collectAsStateWithLifecycle()
     val cloudHistory by viewModel.cloudHistory.collectAsStateWithLifecycle()
     val localFavorites by viewModel.localFavorites.collectAsStateWithLifecycle()
+    val cachedProducts by viewModel.cachedProducts.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val searchState by viewModel.searchState.collectAsStateWithLifecycle()
     val productState by viewModel.productState.collectAsStateWithLifecycle()
@@ -234,11 +241,16 @@ private fun FoodLensMainApp(
     val actionMessage by viewModel.actionMessage.collectAsStateWithLifecycle()
     val isSubmittingReport by viewModel.isSubmittingReport.collectAsStateWithLifecycle()
 
+    var directoryFilterKey by remember { mutableStateOf<String?>(null) }
+
+    val toggleTheme: () -> Unit = {
+        viewModel.setThemeMode(if (useDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK)
+    }
+
     val displayHistory = remember(localHistory, cloudHistory) {
-        val merged = (localHistory + cloudHistory.orEmpty())
+        (localHistory + cloudHistory.orEmpty())
             .distinctBy { it.barcode }
             .sortedByDescending { it.scannedAtEpochMs }
-        merged
     }
 
     LaunchedEffect(actionMessage) {
@@ -248,283 +260,377 @@ private fun FoodLensMainApp(
         }
     }
 
-    val topLevelRoutes = remember { bottomDestinations.filter { !it.isCenterScan }.map { it.route }.toSet() }
-    val showBottomBar = currentRoute in topLevelRoutes
+    val showFloatingNav = currentRoute in setOf(
+        FoodLensRoutes.HOME,
+        FoodLensRoutes.HISTORY,
+        FoodLensRoutes.PROFILE
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (showBottomBar) {
-                androidx.compose.material3.Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 0.dp
-                ) {
-                    androidx.compose.foundation.layout.Column {
-                        androidx.compose.material3.HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = com.example.core.designsystem.LocalFoodLensColors.current.subtleBorder
-                        )
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp
-                        ) {
-                            bottomDestinations.forEach { dest ->
-                                val selected = currentRoute == dest.route
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = {
-                                        if (dest.isCenterScan) {
-                                            navController.navigate(FoodLensRoutes.SCAN)
-                                        } else {
-                                            navController.navigate(dest.route) {
-                                                popUpTo(navController.graph.findStartDestination().id) {
-                                                    saveState = true
-                                                }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.testTag("nav_${dest.route}"),
-                                    icon = {
-                                        if (dest.isCenterScan) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(44.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.primary),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = dest.icon,
-                                                    contentDescription = stringResource(dest.labelRes),
-                                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                                    modifier = Modifier.size(21.dp)
-                                                )
-                                            }
-                                        } else {
-                                            Icon(
-                                                imageVector = if (selected) dest.selectedIcon else dest.icon,
-                                                contentDescription = stringResource(dest.labelRes)
-                                            )
-                                        }
-                                    },
-                                    label = if (dest.isCenterScan) null else {
-                                        {
-                                            Text(
-                                                text = stringResource(dest.labelRes),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = if (showFloatingNav) 76.dp else 0.dp)
+            )
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = FoodLensRoutes.HOME,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            composable(FoodLensRoutes.HOME) {
-                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-                    HomeScreen(
-                        displayName = currentUserDisplayName,
-                        photoUrl = currentUserPhotoUrl,
-                        searchQuery = searchQuery,
-                        searchState = searchState,
-                        recentItems = displayHistory,
-                        favoriteItems = localFavorites,
-                        onSearchQueryChange = viewModel::updateSearchQuery,
-                        onScanClick = { navController.navigate(FoodLensRoutes.SCAN) },
-                        onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
-                        onCompareClick = { navController.navigate(FoodLensRoutes.COMPARE) },
-                        onViewAllHistory = {
-                            navController.navigate(FoodLensRoutes.HISTORY) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+            NavHost(
+                navController = navController,
+                startDestination = FoodLensRoutes.HOME,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                composable(FoodLensRoutes.HOME) {
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                        HomeScreen(
+                            displayName = currentUserDisplayName,
+                            photoUrl = currentUserPhotoUrl,
+                            isDark = useDarkTheme,
+                            onToggleTheme = toggleTheme,
+                            searchQuery = searchQuery,
+                            searchState = searchState,
+                            recentItems = displayHistory,
+                            favoriteItems = localFavorites,
+                            cachedProducts = cachedProducts,
+                            onSearchQueryChange = viewModel::updateSearchQuery,
+                            onScanClick = { navController.navigate(FoodLensRoutes.SCAN) },
+                            onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
+                            onToggleFavorite = viewModel::toggleFavorite,
+                            onCompareClick = { navController.navigate(FoodLensRoutes.COMPARE) },
+                            onOpenDiscover = { navController.navigate(FoodLensRoutes.DISCOVER) },
+                            onViewAllHistory = {
+                                directoryFilterKey = null
+                                navController.navigate(FoodLensRoutes.HISTORY) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onViewAllFavorites = { navController.navigate(FoodLensRoutes.FAVORITES) },
+                            onProfileClick = {
+                                navController.navigate(FoodLensRoutes.PROFILE) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
+                    }
+                }
+
+                composable(FoodLensRoutes.DISCOVER) {
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                        DiscoverScreen(
+                            displayName = currentUserDisplayName,
+                            photoUrl = currentUserPhotoUrl,
+                            isDark = useDarkTheme,
+                            onToggleTheme = toggleTheme,
+                            recentItems = displayHistory,
+                            cachedProducts = cachedProducts,
+                            preferences = settings.dietaryPreferences,
+                            onScanClick = { navController.navigate(FoodLensRoutes.SCAN) },
+                            onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
+                            onOpenDirectory = { filterKey ->
+                                directoryFilterKey = filterKey
+                                navController.navigate(FoodLensRoutes.HISTORY) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onOpenCompare = { navController.navigate(FoodLensRoutes.COMPARE) },
+                            onOpenFavorites = { navController.navigate(FoodLensRoutes.FAVORITES) },
+                            onOpenAllergies = { navController.navigate(FoodLensRoutes.DIETARY_PREFERENCES) },
+                            onProfileClick = {
+                                navController.navigate(FoodLensRoutes.PROFILE) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+
+                composable(FoodLensRoutes.HISTORY) {
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                        HistoryScreen(
+                            items = displayHistory,
+                            cachedProducts = cachedProducts,
+                            preferences = settings.dietaryPreferences,
+                            isDark = useDarkTheme,
+                            onToggleTheme = toggleTheme,
+                            initialFilterKey = directoryFilterKey,
+                            onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
+                            onDeleteItem = viewModel::deleteHistoryItem,
+                            onClearAll = viewModel::clearAllHistory
+                        )
+                    }
+                }
+
+                composable(FoodLensRoutes.FAVORITES) {
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                        FavoritesScreen(
+                            items = localFavorites,
+                            onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
+                            onRemoveFavorite = { product -> viewModel.toggleFavorite(product, currentlyFavorite = true) }
+                        )
+                    }
+                }
+
+                composable(FoodLensRoutes.PROFILE) {
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                        ProfileScreen(
+                            isSignedIn = isSignedIn,
+                            displayName = currentUserDisplayName,
+                            email = currentUserEmail,
+                            photoUrl = currentUserPhotoUrl,
+                            settings = settings,
+                            recentItems = displayHistory,
+                            cachedProducts = cachedProducts,
+                            isDark = useDarkTheme,
+                            onToggleTheme = toggleTheme,
+                            onSignedIn = onRefreshAuth,
+                            onSignedOut = onRefreshAuth,
+                            onThemeChange = viewModel::setThemeMode,
+                            onLanguageChange = viewModel::setLanguage,
+                            onUpdatePreferences = viewModel::saveDietaryPreferences,
+                            onOpenDietaryPrefs = { navController.navigate(FoodLensRoutes.DIETARY_PREFERENCES) },
+                            onOpenAbout = { topic -> navController.navigate(FoodLensRoutes.aboutInfo(topic)) },
+                            onDeleteAllData = { viewModel.deleteAccountAndData(onRefreshAuth) }
+                        )
+                    }
+                }
+
+                composable(FoodLensRoutes.SCAN) {
+                    BarcodeScannerScreen(
+                        onBarcodeDetected = { barcode ->
+                            navController.navigate(FoodLensRoutes.productDetail(barcode)) {
+                                popUpTo(FoodLensRoutes.SCAN) { inclusive = true }
                             }
                         },
-                        onViewAllFavorites = {
-                            navController.navigate(FoodLensRoutes.FAVORITES) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                        onClose = { navController.popBackStack() },
+                        onOpenLabelScanner = {
+                            navController.navigate(FoodLensRoutes.labelScanner("manual")) {
+                                popUpTo(FoodLensRoutes.SCAN) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+
+                composable(
+                    route = FoodLensRoutes.PRODUCT_DETAIL,
+                    arguments = listOf(navArgument("barcode") { type = NavType.StringType })
+                ) { entry ->
+                    val barcode = entry.arguments?.getString("barcode").orEmpty()
+                    val isFavorite by viewModel.observeIsFavorite(barcode).collectAsStateWithLifecycle(initialValue = false)
+
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                        ProductResultScreen(
+                            barcode = barcode,
+                            isLoading = isLoadingProduct,
+                            lookupResult = productState,
+                            isFavorite = isFavorite,
+                            isDark = useDarkTheme,
+                            onToggleTheme = toggleTheme,
+                            preferences = settings.dietaryPreferences,
+                            aiState = aiState,
+                            isSubmittingReport = isSubmittingReport,
+                            onLoad = { force -> viewModel.lookupProduct(barcode, forceRefresh = force) },
+                            onToggleFavorite = { product -> viewModel.toggleFavorite(product, isFavorite) },
+                            onExplainWithAi = viewModel::explainCurrentProduct,
+                            onScanAnother = {
+                                navController.navigate(FoodLensRoutes.SCAN) {
+                                    popUpTo(FoodLensRoutes.HOME)
+                                }
+                            },
+                            onScanLabel = { code -> navController.navigate(FoodLensRoutes.labelScanner(code)) },
+                            onCompare = { product ->
+                                viewModel.setCompareSlot(product, asLeft = compareLeft == null)
+                                navController.navigate(FoodLensRoutes.COMPARE)
+                            },
+                            onViewAlternatives = { code -> navController.navigate(FoodLensRoutes.alternatives(code)) },
+                            onSubmitReport = viewModel::submitReport,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+
+                composable(
+                    route = FoodLensRoutes.LABEL_SCANNER,
+                    arguments = listOf(navArgument("barcode") { type = NavType.StringType })
+                ) { entry ->
+                    val barcode = entry.arguments?.getString("barcode").orEmpty()
+                    NutritionLabelScannerScreen(
+                        barcode = barcode,
+                        onSaveProduct = { product ->
+                            viewModel.saveCustomOcrProduct(product) {
+                                navController.popBackStack()
                             }
                         },
-                        onProfileClick = {
-                            navController.navigate(FoodLensRoutes.PROFILE) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(FoodLensRoutes.COMPARE) {
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                        ComparisonScreen(
+                            left = compareLeft,
+                            right = compareRight,
+                            result = comparisonResult,
+                            recentItems = displayHistory,
+                            isDark = useDarkTheme,
+                            onToggleTheme = toggleTheme,
+                            onPickBarcode = { code, asLeft ->
+                                viewModel.pickProductForComparison(code, asLeft)
+                            },
+                            onScanClick = { navController.navigate(FoodLensRoutes.SCAN) },
+                            onClear = viewModel::clearComparison,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+
+                composable(
+                    route = FoodLensRoutes.ALTERNATIVES,
+                    arguments = listOf(navArgument("barcode") { type = NavType.StringType })
+                ) { entry ->
+                    val barcode = entry.arguments?.getString("barcode").orEmpty()
+                    AlternativesScreen(
+                        barcode = barcode,
+                        state = alternativesState,
+                        onLoad = { viewModel.loadAlternatives(barcode) },
+                        onProductClick = { code -> navController.navigate(FoodLensRoutes.productDetail(code)) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(FoodLensRoutes.DIETARY_PREFERENCES) {
+                    DietaryPreferencesScreen(
+                        initialPrefs = settings.dietaryPreferences,
+                        onSave = viewModel::saveDietaryPreferences,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = FoodLensRoutes.ABOUT_INFO,
+                    arguments = listOf(navArgument("topic") { type = NavType.StringType })
+                ) { entry ->
+                    AboutInfoScreen(
+                        topic = entry.arguments?.getString("topic") ?: "privacy",
+                        onBack = { navController.popBackStack() }
                     )
                 }
             }
 
-            composable(FoodLensRoutes.HISTORY) {
-                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-                    HistoryScreen(
-                        items = displayHistory,
-                        onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
-                        onDeleteItem = viewModel::deleteHistoryItem,
-                        onClearAll = viewModel::clearAllHistory
-                    )
-                }
-            }
-
-            composable(FoodLensRoutes.FAVORITES) {
-                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-                    FavoritesScreen(
-                        items = localFavorites,
-                        onProductClick = { barcode -> navController.navigate(FoodLensRoutes.productDetail(barcode)) },
-                        onRemoveFavorite = { product -> viewModel.toggleFavorite(product, currentlyFavorite = true) }
-                    )
-                }
-            }
-
-            composable(FoodLensRoutes.PROFILE) {
-                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-                    ProfileScreen(
-                        isSignedIn = isSignedIn,
-                        displayName = currentUserDisplayName,
-                        email = currentUserEmail,
-                        photoUrl = currentUserPhotoUrl,
-                        settings = settings,
-                        onSignedIn = onRefreshAuth,
-                        onSignedOut = onRefreshAuth,
-                        onThemeChange = viewModel::setThemeMode,
-                        onLanguageChange = viewModel::setLanguage,
-                        onOpenDietaryPrefs = { navController.navigate(FoodLensRoutes.DIETARY_PREFERENCES) },
-                        onOpenAbout = { topic -> navController.navigate(FoodLensRoutes.aboutInfo(topic)) },
-                        onDeleteAllData = { viewModel.deleteAccountAndData(onRefreshAuth) }
-                    )
-                }
-            }
-
-            composable(FoodLensRoutes.SCAN) {
-                BarcodeScannerScreen(
-                    onBarcodeDetected = { barcode ->
-                        navController.navigate(FoodLensRoutes.productDetail(barcode)) {
-                            popUpTo(FoodLensRoutes.SCAN) { inclusive = true }
+            // Stitch Floating Pill Navigation Bar + Emerald Scan Button
+            if (showFloatingNav) {
+                FloatingPillBottomNav(
+                    currentRoute = currentRoute,
+                    onSelectRoute = { route ->
+                        if (route == FoodLensRoutes.HISTORY) directoryFilterKey = null
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
                         }
-                    },
-                    onClose = { navController.popBackStack() }
-                )
-            }
-
-            composable(
-                route = FoodLensRoutes.PRODUCT_DETAIL,
-                arguments = listOf(navArgument("barcode") { type = NavType.StringType })
-            ) { entry ->
-                val barcode = entry.arguments?.getString("barcode").orEmpty()
-                val isFavorite by viewModel.observeIsFavorite(barcode).collectAsStateWithLifecycle(initialValue = false)
-
-                ProductResultScreen(
-                    barcode = barcode,
-                    isLoading = isLoadingProduct,
-                    lookupResult = productState,
-                    isFavorite = isFavorite,
-                    preferences = settings.dietaryPreferences,
-                    aiState = aiState,
-                    isSubmittingReport = isSubmittingReport,
-                    onLoad = { force -> viewModel.lookupProduct(barcode, forceRefresh = force) },
-                    onToggleFavorite = { product -> viewModel.toggleFavorite(product, isFavorite) },
-                    onExplainWithAi = viewModel::explainCurrentProduct,
-                    onScanAnother = {
-                        navController.navigate(FoodLensRoutes.SCAN) {
-                            popUpTo(FoodLensRoutes.HOME)
-                        }
-                    },
-                    onScanLabel = { code -> navController.navigate(FoodLensRoutes.labelScanner(code)) },
-                    onCompare = { product ->
-                        viewModel.setCompareSlot(product, asLeft = compareLeft == null)
-                        navController.navigate(FoodLensRoutes.COMPARE)
-                    },
-                    onViewAlternatives = { code -> navController.navigate(FoodLensRoutes.alternatives(code)) },
-                    onSubmitReport = viewModel::submitReport,
-                    onBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(
-                route = FoodLensRoutes.LABEL_SCANNER,
-                arguments = listOf(navArgument("barcode") { type = NavType.StringType })
-            ) { entry ->
-                val barcode = entry.arguments?.getString("barcode").orEmpty()
-                NutritionLabelScannerScreen(
-                    barcode = barcode,
-                    onSaveProduct = { product ->
-                        viewModel.saveCustomOcrProduct(product) {
-                            navController.popBackStack()
-                        }
-                    },
-                    onBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(FoodLensRoutes.COMPARE) {
-                ComparisonScreen(
-                    left = compareLeft,
-                    right = compareRight,
-                    result = comparisonResult,
-                    recentItems = displayHistory,
-                    onPickBarcode = { code, asLeft ->
-                        viewModel.pickProductForComparison(code, asLeft)
                     },
                     onScanClick = { navController.navigate(FoodLensRoutes.SCAN) },
-                    onClear = viewModel::clearComparison,
-                    onBack = { navController.popBackStack() }
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
                 )
             }
+        }
+    }
+}
 
-            composable(
-                route = FoodLensRoutes.ALTERNATIVES,
-                arguments = listOf(navArgument("barcode") { type = NavType.StringType })
-            ) { entry ->
-                val barcode = entry.arguments?.getString("barcode").orEmpty()
-                AlternativesScreen(
-                    barcode = barcode,
-                    state = alternativesState,
-                    onLoad = { viewModel.loadAlternatives(barcode) },
-                    onProductClick = { code -> navController.navigate(FoodLensRoutes.productDetail(code)) },
-                    onBack = { navController.popBackStack() }
-                )
+@Composable
+private fun FloatingPillBottomNav(
+    currentRoute: String?,
+    onSelectRoute: (String) -> Unit,
+    onScanClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val semantic = LocalFoodLensColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 420.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.5.dp, semantic.subtleBorder),
+            shadowElevation = 2.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                pillNavItems.forEach { item ->
+                    val selected = currentRoute == item.route
+                    Box(
+                        modifier = Modifier
+                            .width(52.dp)
+                            .height(40.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primaryContainer
+                                else androidx.compose.ui.graphics.Color.Transparent
+                            )
+                            .clickable { onSelectRoute(item.route) }
+                            .testTag("nav_${item.route}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (selected) item.selectedIcon else item.icon,
+                            contentDescription = item.contentDesc,
+                            tint = if (selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
             }
+        }
 
-            composable(FoodLensRoutes.DIETARY_PREFERENCES) {
-                DietaryPreferencesScreen(
-                    initialPrefs = settings.dietaryPreferences,
-                    onSave = viewModel::saveDietaryPreferences,
-                    onBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(
-                route = FoodLensRoutes.ABOUT_INFO,
-                arguments = listOf(navArgument("topic") { type = NavType.StringType })
-            ) { entry ->
-                AboutInfoScreen(
-                    topic = entry.arguments?.getString("topic") ?: "privacy",
-                    onBack = { navController.popBackStack() }
+        // Separate circular emerald Scan button
+        Surface(
+            onClick = onScanClick,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondary,
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .size(52.dp)
+                .testTag("nav_${FoodLensRoutes.SCAN}")
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Outlined.QrCodeScanner,
+                    contentDescription = "Scan barcode",
+                    tint = MaterialTheme.colorScheme.onSecondary,
+                    modifier = Modifier.size(23.dp)
                 )
             }
         }

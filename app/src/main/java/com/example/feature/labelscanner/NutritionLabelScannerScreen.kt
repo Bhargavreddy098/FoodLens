@@ -133,7 +133,7 @@ fun NutritionLabelScannerScreen(
         saltG = setIfFound(saltG, parsed.saltG, "salt")
         if (!parsed.ingredientsText.isNullOrBlank()) ingredients = parsed.ingredientsText
         uncertainFields = flagged
-        ocrStatus = "Text extracted on-device. Please review every value before saving."
+        ocrStatus = "Text read on your phone. Please check every number before saving."
     }
 
     fun processImage(image: InputImage) {
@@ -143,7 +143,7 @@ fun NutritionLabelScannerScreen(
             .addOnSuccessListener { result ->
                 isProcessing = false
                 if (result.text.isBlank()) {
-                    ocrStatus = "No readable label text detected. Try a brighter, closer photo."
+                    ocrStatus = "Couldn't read the label. Try a brighter, closer photo."
                 } else {
                     applyParsed(result.text)
                 }
@@ -151,7 +151,7 @@ fun NutritionLabelScannerScreen(
             .addOnFailureListener { e ->
                 isProcessing = false
                 Log.w("LabelOCR", "OCR failed", e)
-                ocrStatus = "Could not extract text from that image."
+                ocrStatus = "Couldn't read text from that photo."
             }
     }
 
@@ -269,7 +269,7 @@ fun NutritionLabelScannerScreen(
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                         ) {
                             Text(
-                                text = "Confirm & save privately",
+                                text = "Save to my phone",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -328,7 +328,7 @@ fun NutritionLabelScannerScreen(
                     ) {
                         Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Camera OCR", style = MaterialTheme.typography.labelLarge)
+                        Text("Take photo", style = MaterialTheme.typography.labelLarge)
                     }
                     OutlinedButton(
                         onClick = {
@@ -346,7 +346,7 @@ fun NutritionLabelScannerScreen(
                     ) {
                         Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("From gallery", style = MaterialTheme.typography.labelLarge)
+                        Text("From photos", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -364,7 +364,7 @@ fun NutritionLabelScannerScreen(
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Extracting nutrition facts on-device…",
+                                text = "Reading nutrition box…",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -472,7 +472,7 @@ fun NutritionLabelScannerScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                NutrientField("Energy (kcal)", energy, { energy = it }, "energy" in uncertainFields, Modifier.weight(1f))
+                                NutrientField("Calories", energy, { energy = it }, "energy" in uncertainFields, Modifier.weight(1f))
                                 NutrientField("Total fat (g)", totalFat, { totalFat = it }, "fat" in uncertainFields, Modifier.weight(1f))
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

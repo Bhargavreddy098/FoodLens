@@ -41,6 +41,11 @@ class ProductRepository(
     val localFavorites: Flow<List<FavoriteItem>> =
         dao.observeFavorites().map { list -> list.map(EntityMapper::toFavoriteDomain) }
 
+    val cachedProductsByBarcode: Flow<Map<String, FoodProduct>> =
+        dao.observeAllProducts().map { list ->
+            list.associate { it.barcode to EntityMapper.toDomain(it) }
+        }
+
     fun observeIsFavorite(barcode: String): Flow<Boolean> = dao.observeIsFavorite(barcode)
 
     /**

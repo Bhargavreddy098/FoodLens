@@ -27,95 +27,95 @@
 
     <!-- Onboarding -->
     <string name="onboarding_title_1">Know what you eat</string>
-    <string name="onboarding_body_1">Point your camera at any packaged food barcode for instant, clear nutrition details while you shop.</string>
+    <string name="onboarding_body_1">Point your camera at any food package barcode for instant, easy-to-read nutrition info while you shop.</string>
     <string name="onboarding_title_2">Understand every ingredient</string>
-    <string name="onboarding_body_2">See plain-language summaries, allergens, additives, and food processing without nutrition jargon.</string>
-    <string name="onboarding_title_3">Make better choices</string>
-    <string name="onboarding_body_3">Compare two products side by side and discover real comparable alternatives from the same category.</string>
+    <string name="onboarding_body_2">See plain-word summaries, allergy alerts, extra additives, and how processed a food is — no confusing terms.</string>
+    <string name="onboarding_title_3">Pick the better option</string>
+    <string name="onboarding_body_3">Compare two foods side by side and discover healthier swaps from the same shelf.</string>
     <string name="onboarding_continue_google">Continue with Google</string>
     <string name="onboarding_continue_guest">Continue without signing in</string>
-    <string name="auth_google_signin_note">Google Sign-In syncs your history, favorites, and preferences securely with Firebase. Local barcode scanning works without signing in.</string>
+    <string name="auth_google_signin_note">Sign in to back up your scans, favorites, and food alerts. Scanning works without an account too.</string>
 
     <!-- Home -->
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
-    <string name="home_scan_cta">Scan a product</string>
-    <string name="home_scan_subtitle">EAN-13, EAN-8, UPC-A, and UPC-E barcodes</string>
-    <string name="home_search_hint">Search by product name…</string>
-    <string name="home_manual_barcode">Enter barcode</string>
-    <string name="home_compare_shortcut">Compare two products</string>
-    <string name="home_recent_title">Recently scanned</string>
-    <string name="home_favorites_title">Favorites</string>
-    <string name="home_empty_title">Scan your first product</string>
-    <string name="home_empty_body">Look up real nutrition facts, ingredients, and Nutri-Score grades from Open Food Facts.</string>
-    <string name="home_tip_label">Nutrition tip</string>
+    <string name="home_scan_cta">Scan a food</string>
+    <string name="home_scan_subtitle">Point your camera at any food barcode</string>
+    <string name="home_search_hint">Search foods or brands…</string>
+    <string name="home_manual_barcode">Type barcode</string>
+    <string name="home_compare_shortcut">Compare two foods</string>
+    <string name="home_recent_title">Recent scans</string>
+    <string name="home_favorites_title">Saved foods</string>
+    <string name="home_empty_title">Scan your first food</string>
+    <string name="home_empty_body">See simple health scores, ingredients, and better swaps.</string>
+    <string name="home_tip_label">Quick tip</string>
 
     <!-- Scanner -->
     <string name="scanner_title">Scan barcode</string>
-    <string name="scanner_hint">Align the barcode inside the frame</string>
+    <string name="scanner_hint">Line up the barcode inside the box</string>
     <string name="scanner_torch_toggle">Toggle flashlight</string>
-    <string name="scanner_gallery">Gallery</string>
-    <string name="scanner_manual_entry">Enter manually</string>
-    <string name="scanner_permission_title">Camera access needed</string>
-    <string name="scanner_permission_body">FoodLens uses your camera on-device to detect barcodes. No photos are uploaded.</string>
-    <string name="scanner_allow_camera">Allow camera</string>
-    <string name="scanner_open_settings">Open app settings</string>
-    <string name="scanner_invalid_barcode">Please enter a valid 8–14 digit barcode.</string>
-    <string name="scanner_barcode_label">Barcode digits</string>
-    <string name="scanner_lookup_action">Look up product</string>
+    <string name="scanner_gallery">Pick photo</string>
+    <string name="scanner_manual_entry">Type barcode</string>
+    <string name="scanner_permission_title">Allow camera access</string>
+    <string name="scanner_permission_body">FoodLens uses your camera on your phone to scan barcodes. No photos are uploaded.</string>
+    <string name="scanner_allow_camera">Turn on camera</string>
+    <string name="scanner_open_settings">Open phone settings</string>
+    <string name="scanner_invalid_barcode">Please enter 8 to 14 numbers printed under the barcode.</string>
+    <string name="scanner_barcode_label">Barcode numbers</string>
+    <string name="scanner_lookup_action">Find food</string>
 
     <!-- Product result -->
-    <string name="product_grade_unavailable">Nutrition grade unavailable</string>
-    <string name="product_grade_a_desc">More favorable nutritional profile</string>
-    <string name="product_grade_b_desc">Favorable nutritional profile</string>
-    <string name="product_grade_c_desc">Intermediate nutritional profile</string>
-    <string name="product_grade_d_desc">Less favorable nutritional profile</string>
-    <string name="product_grade_e_desc">Least favorable nutritional profile</string>
-    <string name="product_grade_disclaimer">Grade reflects nutritional composition for comparing similar products, not overall diet quality.</string>
-    <string name="product_not_found_title">We couldn\'t find this product</string>
-    <string name="product_not_found_body">Scan its nutrition label to continue and save it privately on your device.</string>
-    <string name="product_scan_label_cta">Scan nutrition label</string>
-    <string name="product_summary_title">Quick summary</string>
-    <string name="product_ai_explain">Explain with AI</string>
-    <string name="product_nutrition_title">Nutrition breakdown</string>
+    <string name="product_grade_unavailable">No grade yet</string>
+    <string name="product_grade_a_desc">Great choice</string>
+    <string name="product_grade_b_desc">Good choice</string>
+    <string name="product_grade_c_desc">Average choice</string>
+    <string name="product_grade_d_desc">Eat less often</string>
+    <string name="product_grade_e_desc">Try to limit</string>
+    <string name="product_grade_disclaimer">This grade helps compare similar foods on the same shelf.</string>
+    <string name="product_not_found_title">We couldn\'t find this food</string>
+    <string name="product_not_found_body">Take a photo of the nutrition box to save it privately on your phone.</string>
+    <string name="product_scan_label_cta">Read food label</string>
+    <string name="product_summary_title">Quick takeaway</string>
+    <string name="product_ai_explain">Explain simply</string>
+    <string name="product_nutrition_title">Nutrition facts</string>
     <string name="product_basis_100g">Per 100g</string>
     <string name="product_basis_100ml">Per 100ml</string>
     <string name="product_basis_serving">Per serving</string>
-    <string name="product_basis_package">Full pack</string>
+    <string name="product_basis_package">Whole pack</string>
     <string name="product_ingredients_title">Ingredients</string>
-    <string name="product_allergens_title">Allergens</string>
-    <string name="product_allergen_warning">Always verify allergen information directly on the physical package label before consuming.</string>
-    <string name="product_processing_title">Food processing (NOVA)</string>
-    <string name="product_view_alternatives">View alternatives</string>
-    <string name="product_report_incorrect">Report incorrect info</string>
-    <string name="product_attribution">Data source: Open Food Facts (ODbL). Tap to view original record.</string>
+    <string name="product_allergens_title">Allergies</string>
+    <string name="product_allergen_warning">Always double-check the back of the package before eating.</string>
+    <string name="product_processing_title">How processed</string>
+    <string name="product_view_alternatives">Healthier swaps</string>
+    <string name="product_report_incorrect">Report mistake</string>
+    <string name="product_attribution">Info from Open Food Facts. Tap to see the original page.</string>
 
     <!-- History & Favorites -->
-    <string name="history_title">Scan history</string>
-    <string name="history_empty">No scanned products yet. Start by scanning a barcode.</string>
-    <string name="favorites_title">Favorites</string>
-    <string name="favorites_empty">Save products you love to access them quickly while shopping.</string>
+    <string name="history_title">Scanned Foods</string>
+    <string name="history_empty">No foods scanned yet. Start by scanning a barcode.</string>
+    <string name="favorites_title">Saved Foods</string>
+    <string name="favorites_empty">Save foods you like to find them quickly while shopping.</string>
 
     <!-- Comparison & Alternatives -->
-    <string name="compare_title">Compare products</string>
-    <string name="alternatives_title">Comparable alternatives</string>
-    <string name="alternatives_empty">No verified comparable alternatives were found in this category yet.</string>
+    <string name="compare_title">Side by Side</string>
+    <string name="alternatives_title">Healthier Swaps</string>
+    <string name="alternatives_empty">No better swaps were found for this food yet.</string>
 
     <!-- Label OCR -->
-    <string name="label_scanner_title">Nutrition label OCR</string>
-    <string name="label_scanner_privacy">Images are processed on-device and are not stored without your consent.</string>
+    <string name="label_scanner_title">Read Food Label</string>
+    <string name="label_scanner_privacy">Photos are read right on your phone and never saved online.</string>
 
     <!-- Profile & Settings -->
-    <string name="profile_title">Profile</string>
-    <string name="settings_dietary">Dietary preferences</string>
-    <string name="settings_allergies">Allergy highlights</string>
+    <string name="profile_title">Profile &amp; Settings</string>
+    <string name="settings_dietary">Food alerts &amp; diet</string>
+    <string name="settings_allergies">Allergy alerts</string>
     <string name="settings_language">Language</string>
-    <string name="settings_theme">Appearance</string>
-    <string name="settings_data_sources">Data sources &amp; attribution</string>
-    <string name="settings_methodology">Nutrition methodology</string>
-    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_theme">Look &amp; feel</string>
+    <string name="settings_data_sources">Where food info comes from</string>
+    <string name="settings_methodology">How scores work</string>
+    <string name="settings_privacy">Privacy &amp; permissions</string>
     <string name="settings_sign_out">Sign out</string>
-    <string name="settings_delete_account">Delete account &amp; data</string>
-    <string name="settings_report_issue">Report an issue</string>
+    <string name="settings_delete_account">Delete all my data</string>
+    <string name="settings_report_issue">Report a problem</string>
 </resources>

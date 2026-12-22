@@ -1,6 +1,7 @@
 package com.example.feature.comparison
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,57 +17,68 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
-import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
-import com.example.core.designsystem.FoodLensScoreRing
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.HeaderCircleButton
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.NovaBadge
+import com.example.core.designsystem.MintAccent
+import com.example.core.designsystem.MintSoft
 import com.example.core.designsystem.NutriScoreBadge
+import com.example.core.designsystem.NutriScoreC
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.processingPlainLabel
 import com.example.core.designsystem.tabular
+import com.example.domain.model.ComparisonMetric
 import com.example.domain.model.FoodProduct
 import com.example.domain.model.ProductComparisonResult
 import com.example.domain.model.ScanHistoryItem
 import com.example.domain.nutrition.NutritionAnalysisEngine
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class CompareFilterTab(val label: String) {
+    ALL("All"),
+    NUTRITION("Good stuff"),
+    LIMITS("Sugar & fat")
+}
+
+/**
+ * Stitch Screen 3: Product Comparison.
+ * Dual mirror horizontal bar charts, Better Pick border highlight, and plain English verdict.
+ */
 @Composable
 fun ComparisonScreen(
     left: FoodProduct?,
     right: FoodProduct?,
     result: ProductComparisonResult?,
     recentItems: List<ScanHistoryItem>,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
     onPickBarcode: (String, Boolean) -> Unit,
     onScanClick: () -> Unit,
     onClear: () -> Unit,
@@ -74,235 +86,344 @@ fun ComparisonScreen(
 ) {
     BackHandler(onBack = onBack)
     val semantic = LocalFoodLensColors.current
+    var activeTab by remember { mutableStateOf(CompareFilterTab.ALL) }
+    var replaceLeftNext by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                title = { Text(stringResource(R.string.compare_title), style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (left != null || right != null) {
-                        TextButton(onClick = onClear) {
-                            Icon(Icons.Outlined.Clear, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reset")
-                        }
-                    }
-                }
-            )
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Unified side-by-side header with center vertical hairline
-            item {
-                FoodLensCard {
+    val leftScore = remember(left) { left?.let { NutritionAnalysisEngine.computeFoodLensScore(it).score } }
+    val rightScore = remember(right) { right?.let { NutritionAnalysisEngine.computeFoodLensScore(it).score } }
+    val leftIsWinner = leftScore != null && rightScore != null && leftScore > rightScore
+    val rightIsWinner = leftScore != null && rightScore != null && rightScore > leftScore
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Sticky Header
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 14.dp),
-                        verticalAlignment = Alignment.Top
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        CompareSlotColumn(
-                            title = "Product 1",
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            HeaderCircleButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                                onClick = onBack
+                            )
+                            Column {
+                                Text(
+                                    text = "Side by Side",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = result?.basisLabel ?: "Compare two foods",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (left != null || right != null) {
+                                HeaderCircleButton(
+                                    icon = Icons.Outlined.Refresh,
+                                    contentDescription = "Start over",
+                                    onClick = onClear
+                                )
+                            }
+                            ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                        }
+                    }
+                    HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp,
+                    bottom = 112.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                // 1. Side-by-Side Product Cards
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CompareProductCard(
+                            slotTitle = "Food 1",
                             product = left,
+                            score = leftScore,
+                            isWinner = leftIsWinner,
+                            onClick = { replaceLeftNext = true },
                             modifier = Modifier.weight(1f)
                         )
-                        VerticalDivider(
-                            modifier = Modifier.height(148.dp),
-                            thickness = 0.5.dp,
-                            color = semantic.divider
-                        )
-                        CompareSlotColumn(
-                            title = "Product 2",
+                        CompareProductCard(
+                            slotTitle = "Food 2",
                             product = right,
+                            score = rightScore,
+                            isWinner = rightIsWinner,
+                            onClick = { replaceLeftNext = false },
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
-            }
 
-            if (result != null) {
-                item {
-                    FoodLensCard(
-                        containerColor = semantic.mintContainer.copy(alpha = 0.42f),
-                        borderColor = semantic.mint.copy(alpha = 0.25f)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            EyebrowLabel(
-                                text = "Key trade-offs · ${result.basisLabel}",
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            result.tradeoffs.forEach { line ->
-                                Row(verticalAlignment = Alignment.Top) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 7.dp)
-                                            .size(5.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary)
+                // 2. Filter Tabs + Dual Horizontal Mirror Bar Charts
+                if (result != null && left != null && right != null) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CompareFilterTab.entries.forEach { tab ->
+                                val selected = activeTab == tab
+                                Surface(
+                                    onClick = { activeTab = tab },
+                                    shape = CircleShape,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                    border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
+                                ) {
+                                    Text(
+                                        text = tab.label,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
                                     )
-                                    Spacer(modifier = Modifier.width(9.dp))
-                                    Text(line, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+
+                    val displayedMetrics = result.metrics.filter { m ->
+                        when (activeTab) {
+                            CompareFilterTab.ALL -> true
+                            CompareFilterTab.NUTRITION -> m.label.contains("Protein", true) ||
+                                m.label.contains("fiber", true) || m.label.contains("Energy", true)
+                            CompareFilterTab.LIMITS -> m.label.contains("sugar", true) ||
+                                m.label.contains("fat", true) || m.label.contains("Sodium", true)
+                        }
+                    }
+
+                    item {
+                        FoodLensCard {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = left.name.take(14),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (leftIsWinner) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (leftIsWinner) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = result.basisLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = right.name.take(14),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (rightIsWinner) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (rightIsWinner) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.End
+                                    )
+                                }
+                                HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+
+                                displayedMetrics.forEach { metric ->
+                                    MirrorBarRow(
+                                        metric = metric,
+                                        comparable = result.comparable
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Deep Forest Verdict Card
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = semantic.heroInk,
+                            border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = MintAccent,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .size(20.dp)
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "QUICK TAKEAWAY",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (semantic.isDark) MintAccent else MintSoft
+                                    )
+                                    val winnerName = when {
+                                        leftIsWinner -> left.name
+                                        rightIsWinner -> right.name
+                                        else -> null
+                                    }
+                                    if (winnerName != null) {
+                                        Text(
+                                            text = "$winnerName scores higher overall.",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = semantic.onHeroInk
+                                        )
+                                    }
+                                    result.tradeoffs.forEach { line ->
+                                        Text(
+                                            text = line,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (semantic.isDark) {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                Color.White.copy(alpha = 0.9f)
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
+                // 4. Picker list from recent scans
                 item {
-                    FoodLensCard {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = when {
+                                left == null -> "Pick food 1"
+                                right == null -> "Pick food 2"
+                                replaceLeftNext -> "Swap food 1"
+                                else -> "Swap food 2"
+                            },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Surface(
+                            onClick = onScanClick,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
-                            EyebrowLabel(text = "Nutrients (${result.basisLabel})")
-                            result.metrics.forEachIndexed { idx, m ->
-                                val leftWins = m.lowerIsBetter != null && m.leftValue != null && m.rightValue != null &&
-                                    ((m.lowerIsBetter && m.leftValue < m.rightValue) || (!m.lowerIsBetter && m.leftValue > m.rightValue))
-                                val rightWins = m.lowerIsBetter != null && m.leftValue != null && m.rightValue != null &&
-                                    ((m.lowerIsBetter && m.rightValue < m.leftValue) || (!m.lowerIsBetter && m.rightValue > m.leftValue))
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.QrCodeScanner,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Scan",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (recentItems.isEmpty()) {
+                    item {
+                        FoodLensCard {
+                            Text(
+                                text = "Scan two foods to see which one has less sugar, more protein, and fewer extras.",
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    item {
+                        GroupedListSection {
+                            recentItems.forEachIndexed { idx, item ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 2.dp),
+                                        .clickable {
+                                            val asLeft = when {
+                                                left == null -> true
+                                                right == null -> false
+                                                else -> replaceLeftNext
+                                            }
+                                            onPickBarcode(item.barcode, asLeft)
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.weight(1f),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Start
-                                    ) {
-                                        if (leftWins && result.comparable) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(6.dp)
-                                                    .clip(CircleShape)
-                                                    .background(semantic.positive)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                        }
+                                    ProductThumbnail(item.imageUrl, item.productName, size = 46.dp)
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = if (m.leftValue != null) "${NutritionAnalysisEngine.formatNum(m.leftValue)} ${m.unit}" else "—",
-                                            style = MaterialTheme.typography.titleSmall.tabular(),
-                                            color = if (leftWins && result.comparable) semantic.positive else MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = if (leftWins && result.comparable) FontWeight.Bold else FontWeight.Medium
+                                            text = item.productName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = item.brand ?: item.barcode,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
                                         )
                                     }
-                                    Text(
-                                        text = m.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1.05f),
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Row(
-                                        modifier = Modifier.weight(1f),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.End
-                                    ) {
-                                        Text(
-                                            text = if (m.rightValue != null) "${NutritionAnalysisEngine.formatNum(m.rightValue)} ${m.unit}" else "—",
-                                            style = MaterialTheme.typography.titleSmall.tabular(),
-                                            color = if (rightWins && result.comparable) semantic.positive else MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = if (rightWins && result.comparable) FontWeight.Bold else FontWeight.Medium
-                                        )
-                                        if (rightWins && result.comparable) {
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(6.dp)
-                                                    .clip(CircleShape)
-                                                    .background(semantic.positive)
-                                            )
-                                        }
-                                    }
+                                    NutriScoreBadge(item.nutriScoreGrade, compact = true)
                                 }
-                                if (idx < result.metrics.lastIndex) {
-                                    GroupedDivider(startIndent = 0.dp)
+                                if (idx < recentItems.lastIndex) {
+                                    GroupedDivider(startIndent = 70.dp)
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (left == null) "Select Product 1"
-                        else if (right == null) "Select Product 2"
-                        else "Swap from recent scans",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    OutlinedButton(
-                        onClick = onScanClick,
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Scan")
-                    }
-                }
-            }
-
-            if (recentItems.isEmpty()) {
-                item {
-                    FoodLensCard {
-                        Text(
-                            text = "Scan at least two products to compare their quality score, nutrients, and trade-offs side by side.",
-                            modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            } else {
-                item {
-                    GroupedListSection {
-                        recentItems.forEachIndexed { idx, item ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        val asLeft = left == null
-                                        onPickBarcode(item.barcode, asLeft)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ProductThumbnail(item.imageUrl, item.productName, size = 46.dp)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(item.productName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(item.brand ?: item.barcode, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                }
-                                NutriScoreBadge(item.nutriScoreGrade, compact = true)
-                            }
-                            if (idx < recentItems.lastIndex) {
-                                GroupedDivider(startIndent = 70.dp)
                             }
                         }
                     }
@@ -313,54 +434,228 @@ fun ComparisonScreen(
 }
 
 @Composable
-private fun CompareSlotColumn(
-    title: String,
+private fun CompareProductCard(
+    slotTitle: String,
     product: FoodProduct?,
+    score: Int?,
+    isWinner: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scoreResult = remember(product) {
-        product?.let { NutritionAnalysisEngine.computeFoodLensScore(it) }
-    }
-    Column(
-        modifier = modifier.padding(horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    val semantic = LocalFoodLensColors.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (isWinner) 2.dp else 0.5.dp,
+            color = if (isWinner) MaterialTheme.colorScheme.secondary else semantic.subtleBorder
+        )
     ) {
-        EyebrowLabel(text = title)
-        if (product == null) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (product == null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.SwapHoriz,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = slotTitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Pick a food",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    ProductThumbnail(product.imageUrl, product.name, size = 48.dp)
+                    if (isWinner) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = "Better pick",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    } else {
+                        NutriScoreBadge(product.nutriScoreGrade, compact = true)
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    product.brand?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isWinner) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = product.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Text(
+                        text = score?.toString() ?: "—",
+                        style = MaterialTheme.typography.titleLarge.tabular(),
+                        fontWeight = FontWeight.Bold,
+                        color = if (isWinner) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = processingPlainLabel(product.novaGroup),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MirrorBarRow(
+    metric: ComparisonMetric,
+    comparable: Boolean
+) {
+    val l = metric.leftValue
+    val r = metric.rightValue
+    val maxVal = maxOf(l ?: 0.0, r ?: 0.0).coerceAtLeast(1.0)
+    val leftFrac = ((l ?: 0.0) / maxVal).toFloat().coerceIn(0f, 1f)
+    val rightFrac = ((r ?: 0.0) / maxVal).toFloat().coerceIn(0f, 1f)
+
+    val leftWins = comparable && metric.lowerIsBetter != null && l != null && r != null &&
+        ((metric.lowerIsBetter && l < r) || (!metric.lowerIsBetter && l > r))
+    val rightWins = comparable && metric.lowerIsBetter != null && l != null && r != null &&
+        ((metric.lowerIsBetter && r < l) || (!metric.lowerIsBetter && r > l))
+
+    val displayLabel = when (metric.label) {
+        "Energy" -> "Calories"
+        "Dietary fiber" -> "Fiber"
+        else -> metric.label
+    }
+
+    val neutralBarColor = MaterialTheme.colorScheme.outline
+    val leftColor = when {
+        leftWins -> MaterialTheme.colorScheme.secondary
+        rightWins && metric.lowerIsBetter == true -> NutriScoreC
+        else -> neutralBarColor
+    }
+    val rightColor = when {
+        rightWins -> MaterialTheme.colorScheme.secondary
+        leftWins && metric.lowerIsBetter == true -> NutriScoreC
+        else -> neutralBarColor
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = l?.let { "${NutritionAnalysisEngine.formatNum(it)}${metric.unit}" } ?: "—",
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                fontWeight = if (leftWins) FontWeight.Bold else FontWeight.Medium,
+                color = if (leftWins) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = displayLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = r?.let { "${NutritionAnalysisEngine.formatNum(it)}${metric.unit}" } ?: "—",
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                fontWeight = if (rightWins) FontWeight.Bold else FontWeight.Medium,
+                color = if (rightWins) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(topStart = 99.dp, bottomStart = 99.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.CenterEnd
             ) {
-                Text("—", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (leftFrac > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(leftFrac.coerceAtLeast(0.05f))
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(topStart = 99.dp, bottomStart = 99.dp))
+                            .background(leftColor)
+                    )
+                }
             }
-            Text(
-                text = "Not selected",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        } else {
-            FoodLensScoreRing(
-                score = scoreResult?.score,
-                label = scoreResult?.tierLabel ?: "No data",
-                size = 68.dp,
-                strokeWidth = 6.dp,
-                showCaption = false
-            )
-            Text(
-                text = product.name,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                NutriScoreBadge(product.nutriScoreGrade, compact = true)
-                NovaBadge(product.novaGroup)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(topEnd = 99.dp, bottomEnd = 99.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (rightFrac > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(rightFrac.coerceAtLeast(0.05f))
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(topEnd = 99.dp, bottomEnd = 99.dp))
+                            .background(rightColor)
+                    )
+                }
             }
         }
     }

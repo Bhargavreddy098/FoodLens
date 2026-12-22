@@ -1,11 +1,14 @@
 package com.example.feature.profile
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,24 +23,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.PrivacyTip
-import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,21 +58,42 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import coil.compose.AsyncImage
 import com.example.R
-import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.tabular
 import com.example.data.local.LocalAppSettings
 import com.example.domain.model.AppLanguage
+import com.example.domain.model.FoodProduct
+import com.example.domain.model.NutriScoreGrade
+import com.example.domain.model.ScanHistoryItem
 import com.example.domain.model.ThemeMode
+import com.example.domain.model.UserDietaryPreferences
+import com.example.domain.nutrition.NutritionAnalysisEngine
 import com.example.feature.authentication.onGoogleSignInClicked
 import com.example.feature.authentication.performGoogleSignOut
 
+private val QuickAlertChips = listOf(
+    "tree nuts" to "Tree Nuts",
+    "peanuts" to "Peanuts",
+    "milk" to "Dairy",
+    "wheat" to "Gluten",
+    "soy" to "Soy",
+    "eggs" to "Eggs"
+)
+
+/**
+ * Stitch Screen 5: Profile & Settings.
+ * Clean warm-paper cards, 3-column stats, interactive allergy chips, and everyday wording.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     isSignedIn: Boolean,
@@ -79,10 +101,15 @@ fun ProfileScreen(
     email: String?,
     photoUrl: String?,
     settings: LocalAppSettings,
+    recentItems: List<ScanHistoryItem>,
+    cachedProducts: Map<String, FoodProduct>,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
     onSignedIn: () -> Unit,
     onSignedOut: () -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
+    onUpdatePreferences: (UserDietaryPreferences) -> Unit,
     onOpenDietaryPrefs: () -> Unit,
     onOpenAbout: (String) -> Unit,
     onDeleteAllData: () -> Unit,
@@ -97,239 +124,485 @@ fun ProfileScreen(
     var authError by remember { mutableStateOf<String?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    LazyColumn(
+    val avgScore = remember(recentItems, cachedProducts) {
+        val scores = recentItems.mapNotNull { item ->
+            cachedProducts[item.barcode]?.let { NutritionAnalysisEngine.computeFoodLensScore(it).score }
+                ?: when (item.nutriScoreGrade) {
+                    NutriScoreGrade.A -> 86
+                    NutriScoreGrade.B -> 74
+                    NutriScoreGrade.C -> 56
+                    NutriScoreGrade.D -> 38
+                    NutriScoreGrade.E -> 22
+                    NutriScoreGrade.UNKNOWN -> null
+                }
+        }
+        if (scores.isNotEmpty()) scores.average().toInt() else null
+    }
+    val activeAlertCount = settings.dietaryPreferences.allergens.size +
+        settings.dietaryPreferences.dietaryPreferences.size
+
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        item {
-            Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.headlineMedium)
+        // Sticky Header
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Profile & Settings",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                }
+                HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+            }
         }
 
-        // Clean flat account card
-        item {
-            FoodLensCard {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (!photoUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = photoUrl,
-                                contentDescription = displayName ?: "Profile",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .border(0.5.dp, semantic.subtleBorder, CircleShape)
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(semantic.mintContainer),
-                                contentAlignment = Alignment.Center
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 16.dp,
+                bottom = 112.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            // 1. Identity & Backup Card with 3-Column Real Stats
+            item {
+                FoodLensCard {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AccountCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(30.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
+                                if (!photoUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = photoUrl,
+                                        contentDescription = displayName ?: "Profile",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(54.dp)
+                                            .clip(CircleShape)
+                                            .border(0.5.dp, semantic.subtleBorder, CircleShape)
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(54.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.AccountCircle,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(30.dp),
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = if (isSignedIn) displayName ?: "Member" else "Guest",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (isSignedIn) email ?: "Signed in" else "Saved on this phone",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (isSignedIn) "Backed up safely" else "Only on this phone",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isSignedIn) MaterialTheme.colorScheme.secondary else semantic.amber
+                                    )
+                                }
+                            }
+
+                            if (!isSignedIn) {
+                                Surface(
+                                    onClick = {
+                                        if (!isSigningIn) {
+                                            isSigningIn = true
+                                            authError = null
+                                            onGoogleSignInClicked(
+                                                context = context,
+                                                credentialManager = credentialManager,
+                                                onAuthSuccess = {
+                                                    isSigningIn = false
+                                                    onSignedIn()
+                                                },
+                                                onAuthError = { msg ->
+                                                    isSigningIn = false
+                                                    authError = msg
+                                                },
+                                                scope = scope,
+                                                onAuthCancelled = { isSigningIn = false }
+                                            )
+                                        }
+                                    },
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.testTag("profile_google_signin_button")
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isSigningIn) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(16.dp),
+                                                strokeWidth = 2.dp,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "Sign in",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+
+                        if (authError != null) {
                             Text(
-                                text = if (isSignedIn) displayName ?: "FoodLens Member" else "Guest mode",
-                                style = MaterialTheme.typography.titleMedium
+                                text = authError.orEmpty(),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
                             )
+                        }
+
+                        HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+
+                        // 3-Column Stats
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            ProfileStatItem(
+                                value = "${recentItems.size}",
+                                label = "Scans",
+                                valueColor = MaterialTheme.colorScheme.onSurface
+                            )
+                            ProfileStatItem(
+                                value = avgScore?.toString() ?: "—",
+                                label = "Avg score",
+                                valueColor = MaterialTheme.colorScheme.secondary
+                            )
+                            ProfileStatItem(
+                                value = "$activeAlertCount",
+                                label = "Food alerts",
+                                valueColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. Allergy & Diet Alerts (Interactive Chips)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Allergies & food alerts",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Edit all",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.clickable(onClick = onOpenDietaryPrefs)
+                        )
+                    }
+                    FoodLensCard {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             Text(
-                                text = if (isSignedIn) email ?: "Signed in with Google" else "Saved locally on this device",
+                                text = "Foods with these ingredients will show a clear warning right after you scan.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                QuickAlertChips.forEach { (key, label) ->
+                                    val selected = key in settings.dietaryPreferences.allergens
+                                    Surface(
+                                        onClick = {
+                                            val nextAllergens = if (selected) {
+                                                settings.dietaryPreferences.allergens - key
+                                            } else {
+                                                settings.dietaryPreferences.allergens + key
+                                            }
+                                            onUpdatePreferences(
+                                                settings.dietaryPreferences.copy(allergens = nextAllergens)
+                                            )
+                                        },
+                                        shape = CircleShape,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        },
+                                        border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. App Settings (Appearance & Language)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "App preferences",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                    GroupedListSection {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                TintedIconBadge(
+                                    icon = Icons.Outlined.DarkMode,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    background = MaterialTheme.colorScheme.secondaryContainer
+                                )
+                                Column {
+                                    Text(
+                                        text = "Look & feel",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "Choose light, dark, or match your phone",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            SegmentedOptionBar(
+                                options = listOf(
+                                    ThemeMode.LIGHT to "Light",
+                                    ThemeMode.DARK to "Dark",
+                                    ThemeMode.SYSTEM to "Auto"
+                                ),
+                                selected = settings.themeMode,
+                                onSelect = onThemeChange
+                            )
+                        }
+                        GroupedDivider(startIndent = 14.dp)
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                TintedIconBadge(
+                                    icon = Icons.Outlined.Language,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    background = MaterialTheme.colorScheme.surfaceContainer
+                                )
+                                Column {
+                                    Text(
+                                        text = "Language",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "Pick the language you read best",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            SegmentedOptionBar(
+                                options = AppLanguage.entries.map { it to it.label.substringBefore(" (") },
+                                selected = settings.language,
+                                onSelect = onLanguageChange
+                            )
+                        }
+                        GroupedDivider(startIndent = 14.dp)
+                        SettingsRow(
+                            icon = Icons.Outlined.AutoAwesome,
+                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            iconBg = MaterialTheme.colorScheme.secondaryContainer,
+                            title = "More diet goals",
+                            subtitle = "Vegetarian, vegan, less sugar, or more protein",
+                            onClick = onOpenDietaryPrefs
+                        )
+                    }
+                }
+            }
+
+            // 4. Help & Account Actions
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "About & privacy",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                    GroupedListSection {
+                        SettingsRow(
+                            icon = Icons.Outlined.Description,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                            title = "Where food info comes from",
+                            onClick = { onOpenAbout("sources") }
+                        )
+                        GroupedDivider(startIndent = 58.dp)
+                        SettingsRow(
+                            icon = Icons.Outlined.Science,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                            title = "How scores work",
+                            onClick = { onOpenAbout("methodology") }
+                        )
+                        GroupedDivider(startIndent = 58.dp)
+                        SettingsRow(
+                            icon = Icons.Outlined.Shield,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                            title = "Privacy & permissions",
+                            onClick = { onOpenAbout("privacy") }
+                        )
+                        if (isSignedIn) {
+                            GroupedDivider(startIndent = 58.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        performGoogleSignOut(credentialManager, scope) { onSignedOut() }
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = if (isSignedIn) Icons.Outlined.CloudDone else Icons.Outlined.CloudOff,
+                                    Icons.Outlined.Logout,
                                     contentDescription = null,
-                                    tint = if (isSignedIn) semantic.positive else semantic.amber,
-                                    modifier = Modifier.size(13.dp)
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp)
                                 )
+                                Spacer(modifier = Modifier.width(14.dp))
                                 Text(
-                                    text = if (isSignedIn) "Cloud sync active" else "Local-only",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Sign out",
+                                    style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (isSignedIn) semantic.positive else semantic.amber
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
-                    }
-
-                    if (authError != null) {
-                        Text(authError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    }
-
-                    if (!isSignedIn) {
-                        Button(
-                            onClick = {
-                                isSigningIn = true
-                                authError = null
-                                onGoogleSignInClicked(
-                                    context = context,
-                                    credentialManager = credentialManager,
-                                    onAuthSuccess = {
-                                        isSigningIn = false
-                                        onSignedIn()
-                                    },
-                                    onAuthError = { msg ->
-                                        isSigningIn = false
-                                        authError = msg
-                                    },
-                                    scope = scope,
-                                    onAuthCancelled = { isSigningIn = false }
-                                )
-                            },
-                            enabled = !isSigningIn,
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("profile_google_signin_button"),
-                            shape = RoundedCornerShape(12.dp)
+                        GroupedDivider(startIndent = 58.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showDeleteConfirm = true }
+                                .padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (isSigningIn) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                            } else {
-                                Text(stringResource(R.string.onboarding_continue_google))
-                            }
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = {
-                                performGoogleSignOut(credentialManager, scope) {
-                                    onSignedOut()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Outlined.Logout, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.settings_sign_out))
+                            Icon(
+                                Icons.Outlined.DeleteForever,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Text(
+                                text = "Delete all my data",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
             }
         }
-
-        // Personalization group
-        item {
-            EyebrowLabel(
-                text = "Preferences",
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-            )
-        }
-        item {
-            GroupedListSection {
-                SettingsRow(
-                    icon = Icons.Outlined.RestaurantMenu,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    iconBg = semantic.mintContainer,
-                    title = stringResource(R.string.settings_dietary),
-                    subtitle = run {
-                        val count = settings.dietaryPreferences.dietaryPreferences.size +
-                            settings.dietaryPreferences.allergens.size +
-                            settings.dietaryPreferences.nutritionGoals.size
-                        if (count == 0) "Optional allergy & diet highlights" else "$count active"
-                    },
-                    onClick = onOpenDietaryPrefs
-                )
-                GroupedDivider(startIndent = 60.dp)
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TintedIconBadge(Icons.Outlined.DarkMode, semantic.amber, semantic.amberContainer)
-                        Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall)
-                    }
-                    SegmentedOptionBar(
-                        options = ThemeMode.entries.map { it to it.label.substringBefore(' ') },
-                        selected = settings.themeMode,
-                        onSelect = onThemeChange
-                    )
-                }
-                GroupedDivider(startIndent = 60.dp)
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TintedIconBadge(Icons.Outlined.Language, MaterialTheme.colorScheme.primary, semantic.mintContainer)
-                        Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
-                    }
-                    SegmentedOptionBar(
-                        options = AppLanguage.entries.map { it to it.label.substringBefore(" (") },
-                        selected = settings.language,
-                        onSelect = onLanguageChange
-                    )
-                }
-            }
-        }
-
-        // Transparency & About group
-        item {
-            EyebrowLabel(
-                text = "Transparency",
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-            )
-        }
-        item {
-            GroupedListSection {
-                SettingsRow(
-                    icon = Icons.Outlined.Description,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    iconBg = semantic.mintContainer,
-                    title = stringResource(R.string.settings_data_sources),
-                    onClick = { onOpenAbout("sources") }
-                )
-                GroupedDivider(startIndent = 60.dp)
-                SettingsRow(
-                    icon = Icons.Outlined.Science,
-                    iconTint = semantic.amber,
-                    iconBg = semantic.amberContainer,
-                    title = stringResource(R.string.settings_methodology),
-                    onClick = { onOpenAbout("methodology") }
-                )
-                GroupedDivider(startIndent = 60.dp)
-                SettingsRow(
-                    icon = Icons.Outlined.PrivacyTip,
-                    iconTint = MaterialTheme.colorScheme.secondary,
-                    iconBg = MaterialTheme.colorScheme.secondaryContainer,
-                    title = stringResource(R.string.settings_privacy),
-                    onClick = { onOpenAbout("privacy") }
-                )
-            }
-        }
-
-        // Danger action
-        item {
-            OutlinedButton(
-                onClick = { showDeleteConfirm = true },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) {
-                Icon(Icons.Outlined.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.settings_delete_account))
-            }
-        }
-
-        item { Spacer(modifier = Modifier.height(8.dp)) }
     }
 
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete all data?") },
+            title = { Text("Delete all your data?") },
             text = {
-                Text("This clears your local FoodLens cache, preferences, history, favorites, and any synced Firestore records.")
+                Text("This clears your saved foods, history, favorites, and settings from this phone and your account.")
             },
             confirmButton = {
                 Button(
@@ -352,6 +625,27 @@ fun ProfileScreen(
 }
 
 @Composable
+private fun ProfileStatItem(
+    value: String,
+    label: String,
+    valueColor: Color
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.tabular(),
+            fontWeight = FontWeight.Bold,
+            color = valueColor
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
 private fun <T> SegmentedOptionBar(
     options: List<Pair<T, String>>,
     selected: T,
@@ -359,8 +653,9 @@ private fun <T> SegmentedOptionBar(
 ) {
     val semantic = LocalFoodLensColors.current
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(0.5.dp, semantic.subtleBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -373,13 +668,12 @@ private fun <T> SegmentedOptionBar(
                 val isSelected = value == selected
                 Surface(
                     onClick = { onSelect(value) },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(9.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                    border = if (isSelected) androidx.compose.foundation.BorderStroke(0.5.dp, semantic.subtleBorder) else null,
-                    shadowElevation = 0.dp,
+                    border = if (isSelected) BorderStroke(0.5.dp, semantic.subtleBorder) else null,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -405,11 +699,11 @@ private fun TintedIconBadge(
     Box(
         modifier = Modifier
             .size(32.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(background),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -440,7 +734,7 @@ private fun SettingsRow(
         Icon(
             Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.size(18.dp)
         )
     }

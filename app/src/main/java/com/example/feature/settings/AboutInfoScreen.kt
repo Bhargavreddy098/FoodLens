@@ -36,32 +36,32 @@ fun AboutInfoScreen(
 
     val (eyebrow, title, sections) = when (topic) {
         "sources" -> Triple(
-            "Attribution",
-            "Data sources & attribution",
+            "Where it comes from",
+            "Where food info comes from",
             listOf(
-                "Open Food Facts" to "Packaged product metadata, ingredients, allergens, Nutri-Score grades, and NOVA groups are retrieved from Open Food Facts (https://world.openfoodfacts.org/), licensed under the Open Database License (ODbL). Each product result links directly to its original record.",
-                "On-device label OCR" to "When a barcode is not yet listed, FoodLens lets you scan the nutrition label on-device using Google ML Kit Text Recognition. Confirmed entries are saved privately on your device (and in your private Firebase account if signed in) and are never published publicly without moderation.",
-                "Gemini explanations" to "Optional plain-language explanations are generated through Firebase AI Logic using ONLY the verified product data shown on screen."
+                "Community food library" to "Product names, ingredients, allergy info, and nutrition facts come from Open Food Facts — a free, community-run food library. Every food page links back to the original entry.",
+                "Reading food labels" to "If a food isn't listed yet, you can take a photo of its nutrition box. It is read right on your phone and saved privately for you.",
+                "Simple explanations" to "When you tap \"Explain simply\", FoodLens turns the real nutrition facts on screen into easy everyday language."
             )
         )
         "methodology" -> Triple(
-            "Scoring & standards",
-            "Nutrition methodology",
+            "How we score foods",
+            "How scores work",
             listOf(
-                "Nutri-Score (A–E)" to "FoodLens always displays the published Nutri-Score returned by Open Food Facts verbatim, separately from our summary estimate.",
-                "FoodLens Index (0–100 estimate)" to "Alongside Nutri-Score, FoodLens computes a transparent 0–100 estimate to make quick comparisons easier. When available, it anchors on the published Nutri-Score band and applies small deterministic adjustments from reported NOVA processing, declared additives, and UK FSA nutrient thresholds. If a product lacks a Nutri-Score and has fewer than 3 reported nutrition values, the index is shown as unavailable.",
-                "Nutrient level indicators" to "Low / Medium / High range bars per 100g (solid foods) and per 100ml (beverages) follow the UK Food Standards Agency (FSA) front-of-pack reference thresholds.",
-                "Data honesty" to "Missing nutrition fields are never replaced with zero. Sodium (mg) and salt (g) are kept strictly distinct, and total sugars are kept separate from explicitly declared added sugars.",
-                "Processing vs nutrition" to "NOVA food processing groups (1–4) describe industrial processing level and are always shown separately from Nutri-Score nutritional quality."
+                "Food Grade (A–E)" to "A simple letter grade from A (great choice) to E (try to limit) so you can compare similar foods quickly.",
+                "Health Score (0–100)" to "A quick number out of 100 based on the food grade, how processed it is, added extras, sugar, salt, fiber, and protein. If a food doesn't have enough info, we show no score instead of guessing.",
+                "Low, Medium & High tags" to "Based on standard nutrition guidelines per 100g for foods and per 100ml for drinks.",
+                "Honest numbers" to "Missing nutrition facts are always left blank — we never fill them in as zero.",
+                "How processed" to "Shows how much a food has been changed from its natural state: Whole food, Cooking staple, Lightly processed, or Highly processed."
             )
         )
         else -> Triple(
-            "Your data",
-            "Privacy policy",
+            "Your privacy",
+            "Privacy & permissions",
             listOf(
-                "Local-first scanning" to "Barcode scanning and nutrition label OCR run on-device. Camera frames and label photos are not uploaded or stored by FoodLens without your consent.",
-                "Account & cloud sync" to "Signing in with Google is optional and enables secure private sync of scan history, favorites, custom OCR products, and dietary preferences via Firebase Firestore. Security rules strictly isolate each user's records.",
-                "Sensitive dietary preferences" to "Allergy and dietary selections are optional, stored privately, never logged in analytics, and editable or deletable at any time from Profile."
+                "Scans stay on your phone" to "Barcode scanning and label reading happen right on your phone. Your camera photos are not uploaded or stored.",
+                "Optional backup" to "Signing in with Google is optional. It lets you back up your scan history, saved foods, and allergy alerts safely.",
+                "Your allergy choices" to "Allergies and diet goals are private, optional, and you can edit or delete them anytime."
             )
         )
     }

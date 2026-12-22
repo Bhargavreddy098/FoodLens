@@ -51,33 +51,31 @@ import com.example.domain.model.NutrientFacts
 import com.example.domain.model.NutrientLevel
 import kotlin.math.roundToInt
 
-/**
- * Resolves the semantic color for a 0-100 FoodLens quality index score.
- */
 @Composable
 fun foodLensScoreColor(score: Int?): Color {
     val semantic = LocalFoodLensColors.current
     return when {
         score == null -> MaterialTheme.colorScheme.onSurfaceVariant
         score >= 75 -> semantic.positive
-        score >= 55 -> Color(0xFF4A9342)
+        score >= 55 -> NutriScoreB
         score >= 40 -> semantic.amber
         else -> semantic.negative
     }
 }
 
-/**
- * Precision animated circular score gauge (0-100) with crisp thin arc and tabular numerals.
- * Displays an empty muted track with "—" when score is null (never fabricates missing scores).
- */
 @Composable
 fun FoodLensScoreRing(
     score: Int?,
     label: String,
     modifier: Modifier = Modifier,
-    size: Dp = 104.dp,
-    strokeWidth: Dp = 8.dp,
-    showCaption: Boolean = true
+    size: Dp = 68.dp,
+    strokeWidth: Dp = 5.5.dp,
+    showCaption: Boolean = true,
+    ringColor: Color? = null,
+    trackColorOverride: Color? = null,
+    valueColorOverride: Color? = null,
+    captionColorOverride: Color? = null,
+    captionText: String = "score"
 ) {
     var started by remember(score) { mutableStateOf(false) }
     LaunchedEffect(score) { started = true }
@@ -85,18 +83,20 @@ fun FoodLensScoreRing(
     val targetFraction = if (score != null && started) (score.coerceIn(0, 100) / 100f) else 0f
     val animatedFraction by animateFloatAsState(
         targetValue = targetFraction,
-        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
         label = "scoreRingSweep"
     )
     val animatedNumber by animateIntAsState(
         targetValue = if (score != null && started) score.coerceIn(0, 100) else 0,
-        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
         label = "scoreRingNumber"
     )
 
-    val accent = foodLensScoreColor(score)
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val desc = if (score != null) "FoodLens score $score out of 100, $label" else "FoodLens score unavailable"
+    val accent = ringColor ?: foodLensScoreColor(score)
+    val trackColor = trackColorOverride ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    val valueColor = valueColorOverride ?: if (score != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    val captionColor = captionColorOverride ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val desc = if (score != null) "Health score $score out of 100, $label" else "Health score unavailable"
 
     Box(
         modifier = modifier
@@ -136,28 +136,26 @@ fun FoodLensScoreRing(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = if (score != null) "$animatedNumber" else "—",
-                style = (if (size >= 96.dp) {
-                    MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 32.sp)
+                style = (if (size >= 90.dp) {
+                    MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 28.sp)
                 } else {
-                    MaterialTheme.typography.titleLarge
+                    MaterialTheme.typography.titleMedium
                 }).tabular(),
                 fontWeight = FontWeight.Bold,
-                color = if (score != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                color = valueColor
             )
             if (showCaption) {
                 Text(
-                    text = if (score != null) "/ 100" else label,
-                    style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = if (score != null) captionText else label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = captionColor,
+                    maxLines = 1
                 )
             }
         }
     }
 }
 
-/**
- * Compact flat pill displaying a 0-100 FoodLens score with subtle status dot.
- */
 @Composable
 fun QualityScorePill(
     score: Int?,
@@ -167,7 +165,7 @@ fun QualityScorePill(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(8.dp),
-        color = accent.copy(alpha = 0.12f)
+        color = accent.copy(alpha = 0.14f)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -190,10 +188,88 @@ fun QualityScorePill(
     }
 }
 
-/**
- * Precision thin-stroke macronutrient energy donut chart built from reported macro grams.
- * Hidden automatically when none of carbs, fat, or protein are reported.
- */
+/** Stacked horizontal energy bar (Fat / Carbs / Protein) matching Stitch Product Detail. */
+@Composable
+fun MacroStackedBar(
+    facts: NutrientFacts,
+    modifier: Modifier = Modifier
+) {
+    val fatCal = (facts.totalFatG ?: 0.0).coerceAtLeast(0.0) * 9.0
+    val carbsCal = (facts.carbohydratesG ?: 0.0).coerceAtLeast(0.0) * 4.0
+    val proteinCal = (facts.proteinG ?: 0.0).coerceAtLeast(0.0) * 4.0
+    val total = fatCal + carbsCal + proteinCal
+    if (total <= 0.1) return
+
+    val fatPct = ((fatCal / total) * 100.0).roundToInt()
+    val carbsPct = ((carbsCal / total) * 100.0).roundToInt()
+    val proteinPct = (100 - fatPct - carbsPct).coerceAtLeast(0)
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            if (fatCal > 0.1) {
+                Box(
+                    modifier = Modifier
+                        .weight(fatCal.toFloat())
+                        .height(10.dp)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
+            if (carbsCal > 0.1) {
+                Box(
+                    modifier = Modifier
+                        .weight(carbsCal.toFloat())
+                        .height(10.dp)
+                        .background(MaterialTheme.colorScheme.secondary)
+                )
+            }
+            if (proteinCal > 0.1) {
+                Box(
+                    modifier = Modifier
+                        .weight(proteinCal.toFloat())
+                        .height(10.dp)
+                        .background(NutriScoreB)
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StackedLegendDot("Fat $fatPct%", MaterialTheme.colorScheme.primary)
+            StackedLegendDot("Carbs $carbsPct%", MaterialTheme.colorScheme.secondary)
+            StackedLegendDot("Protein $proteinPct%", NutriScoreB)
+        }
+    }
+}
+
+@Composable
+private fun StackedLegendDot(label: String, color: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.tabular(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 @Composable
 fun MacroDonutChart(
     facts: NutrientFacts,
@@ -217,8 +293,11 @@ fun MacroDonutChart(
         label = "macroDonutSweep"
     )
 
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val centerKcal = facts.energyKcal?.roundToInt() ?: totalMacroKcal.roundToInt()
+    val fatColor = MaterialTheme.colorScheme.primary
+    val carbsColor = MaterialTheme.colorScheme.secondary
+    val proteinColor = NutriScoreB
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -226,11 +305,11 @@ fun MacroDonutChart(
         horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Box(
-            modifier = Modifier.size(104.dp),
+            modifier = Modifier.size(96.dp),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(104.dp)) {
-                val strokePx = 10.dp.toPx()
+            Canvas(modifier = Modifier.size(96.dp)) {
+                val strokePx = 9.dp.toPx()
                 val inset = strokePx / 2f
                 val arcSize = Size(this.size.width - strokePx, this.size.height - strokePx)
                 val topLeft = Offset(inset, inset)
@@ -248,9 +327,9 @@ fun MacroDonutChart(
                 var start = -90f
                 val gap = 4.5f
                 val segments = listOf(
-                    carbsFrac to MacroCarbsColor,
-                    fatFrac to MacroFatColor,
-                    proteinFrac to MacroProteinColor
+                    fatFrac to fatColor,
+                    carbsFrac to carbsColor,
+                    proteinFrac to proteinColor
                 ).filter { it.first > 0.01f }
 
                 segments.forEach { (frac, color) ->
@@ -276,7 +355,7 @@ fun MacroDonutChart(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "kcal",
+                    text = "cal",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -285,26 +364,11 @@ fun MacroDonutChart(
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            MacroLegendRow(
-                label = "Carbs",
-                grams = facts.carbohydratesG,
-                percent = (carbsFrac * 100f).roundToInt(),
-                color = MacroCarbsColor
-            )
-            MacroLegendRow(
-                label = "Fat",
-                grams = facts.totalFatG,
-                percent = (fatFrac * 100f).roundToInt(),
-                color = MacroFatColor
-            )
-            MacroLegendRow(
-                label = "Protein",
-                grams = facts.proteinG,
-                percent = (proteinFrac * 100f).roundToInt(),
-                color = MacroProteinColor
-            )
+            MacroLegendRow("Fat", facts.totalFatG, (fatFrac * 100f).roundToInt(), fatColor)
+            MacroLegendRow("Carbs", facts.carbohydratesG, (carbsFrac * 100f).roundToInt(), carbsColor)
+            MacroLegendRow("Protein", facts.proteinG, (proteinFrac * 100f).roundToInt(), proteinColor)
         }
     }
 }
@@ -351,10 +415,6 @@ private fun MacroLegendRow(
     }
 }
 
-/**
- * Apple Health / ZOE-inspired 3-zone clinical range bar (Low / Moderate / High) with a
- * live marker pin placed strictly at the product's reported value.
- */
 @Composable
 fun NutrientRangeBar(
     label: String,
@@ -434,7 +494,7 @@ fun NutrientRangeBar(
                 if (level != null) {
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = markerColor.copy(alpha = 0.12f)
+                        color = markerColor.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = level.label,
@@ -463,19 +523,19 @@ fun NutrientRangeBar(
             val w3 = totalW * highZone
 
             drawRoundRect(
-                color = semantic.positive.copy(alpha = 0.24f),
+                color = semantic.positive.copy(alpha = 0.25f),
                 topLeft = Offset(0f, y),
                 size = Size(w1, trackHeight),
                 cornerRadius = CornerRadius(trackHeight / 2f, trackHeight / 2f)
             )
             drawRoundRect(
-                color = semantic.amber.copy(alpha = 0.26f),
+                color = semantic.amber.copy(alpha = 0.28f),
                 topLeft = Offset(w1 + gap, y),
                 size = Size(w2, trackHeight),
                 cornerRadius = CornerRadius(trackHeight / 2f, trackHeight / 2f)
             )
             drawRoundRect(
-                color = semantic.negative.copy(alpha = 0.24f),
+                color = semantic.negative.copy(alpha = 0.25f),
                 topLeft = Offset(w1 + gap + w2 + gap, y),
                 size = Size(w3, trackHeight),
                 cornerRadius = CornerRadius(trackHeight / 2f, trackHeight / 2f)
@@ -492,9 +552,6 @@ fun NutrientRangeBar(
     }
 }
 
-/**
- * Compact flat HealthTech nutrient metric tile with tabular readout and hairline border.
- */
 @Composable
 fun NutrientMetricTile(
     label: String,
@@ -568,7 +625,7 @@ fun NutrientMetricTile(
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     if (animatedFill > 0f) {
                         Box(
@@ -585,9 +642,6 @@ fun NutrientMetricTile(
     }
 }
 
-/**
- * Horizontal stacked distribution bar computed solely from real scanned Nutri-Score grades.
- */
 @Composable
 fun ScanQualityDistributionBar(
     grades: List<NutriScoreGrade>,
@@ -644,57 +698,5 @@ fun ScanQualityDistributionBar(
                 }
             }
         }
-    }
-}
-
-/**
- * Restrained geometric barcode icon rendered inside the Home Scan CTA.
- */
-@Composable
-fun HeroReticleGraphic(
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val stroke = 2.dp.toPx()
-        val corner = 9.dp.toPx()
-        val pad = 4.dp.toPx()
-
-        drawRoundRect(
-            color = Color.White.copy(alpha = 0.08f),
-            topLeft = Offset.Zero,
-            size = size,
-            cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
-        )
-
-        val barPositions = listOf(0.24f to 2f, 0.34f to 3.5f, 0.45f to 2f, 0.55f to 4f, 0.67f to 2f, 0.76f to 2.5f)
-        barPositions.forEach { (xFrac, widthDp) ->
-            drawRoundRect(
-                color = Color.White.copy(alpha = 0.6f),
-                topLeft = Offset(w * xFrac, h * 0.3f),
-                size = Size(widthDp.dp.toPx(), h * 0.4f),
-                cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx())
-            )
-        }
-
-        drawLine(
-            color = accentColor,
-            start = Offset(pad + 3.dp.toPx(), h * 0.5f),
-            end = Offset(w - pad - 3.dp.toPx(), h * 0.5f),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-
-        val c = Color.White
-        drawLine(c, Offset(pad, pad + corner), Offset(pad, pad), stroke, StrokeCap.Round)
-        drawLine(c, Offset(pad, pad), Offset(pad + corner, pad), stroke, StrokeCap.Round)
-        drawLine(c, Offset(w - pad - corner, pad), Offset(w - pad, pad), stroke, StrokeCap.Round)
-        drawLine(c, Offset(w - pad, pad), Offset(w - pad, pad + corner), stroke, StrokeCap.Round)
-        drawLine(c, Offset(pad, h - pad - corner), Offset(pad, h - pad), stroke, StrokeCap.Round)
-        drawLine(c, Offset(pad, h - pad), Offset(pad + corner, h - pad), stroke, StrokeCap.Round)
-        drawLine(c, Offset(w - pad - corner, h - pad), Offset(w - pad, h - pad), stroke, StrokeCap.Round)
-        drawLine(c, Offset(w - pad, h - pad - corner), Offset(w - pad, h - pad), stroke, StrokeCap.Round)
     }
 }

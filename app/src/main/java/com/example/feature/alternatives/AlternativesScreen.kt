@@ -100,7 +100,7 @@ fun AlternativesScreen(
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.5.dp)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Finding comparable swaps…",
+                            text = "Looking for better swaps…",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -158,7 +158,7 @@ fun AlternativesScreen(
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "Open Food Facts",
+                                        text = "Similar shelf",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

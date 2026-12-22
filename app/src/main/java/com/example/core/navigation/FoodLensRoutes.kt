@@ -2,6 +2,7 @@ package com.example.core.navigation
 
 object FoodLensRoutes {
     const val HOME = "home"
+    const val DISCOVER = "discover"
     const val HISTORY = "history"
     const val SCAN = "scan"
     const val FAVORITES = "favorites"

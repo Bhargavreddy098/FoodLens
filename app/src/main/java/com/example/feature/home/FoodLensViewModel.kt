@@ -54,6 +54,9 @@ class FoodLensViewModel(
     val localFavorites: StateFlow<List<FavoriteItem>> = productRepo.localFavorites
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
+    val cachedProducts: StateFlow<Map<String, FoodProduct>> = productRepo.cachedProductsByBarcode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyMap())
+
     private val _cloudHistory = MutableStateFlow<List<ScanHistoryItem>?>(null)
     val cloudHistory: StateFlow<List<ScanHistoryItem>?> = _cloudHistory.asStateFlow()
 
@@ -169,7 +172,7 @@ class FoodLensViewModel(
                 .onSuccess { exp -> _aiState.value = UiState.Success(exp) }
                 .onFailure { err ->
                     _aiState.value = UiState.Error(
-                        err.localizedMessage ?: "AI explanation unavailable. Showing verified nutrition summary."
+                        err.localizedMessage ?: "Couldn't load a simpler summary right now."
                     )
                 }
         }
@@ -235,7 +238,7 @@ class FoodLensViewModel(
         viewModelScope.launch {
             productRepo.saveCustomOcrProduct(product)
             _productState.value = ProductLookupResult.Found(product, fromCache = true)
-            _actionMessage.value = "Saved privately on your device."
+            _actionMessage.value = "Saved on your phone."
             onSaved()
         }
     }
@@ -296,10 +299,10 @@ class FoodLensViewModel(
             )
             if (currentFirebaseUserOrNull() != null) {
                 firestoreRepo.saveDietaryPreferences(prefs)
-                    .onSuccess { _actionMessage.value = "Preferences saved and synced." }
-                    .onFailure { _actionMessage.value = "Saved locally. Cloud sync failed." }
+                    .onSuccess { _actionMessage.value = "Preferences saved and backed up." }
+                    .onFailure { _actionMessage.value = "Saved on your phone. Backup failed." }
             } else {
-                _actionMessage.value = "Preferences saved on this device."
+                _actionMessage.value = "Preferences saved on this phone."
             }
         }
     }
@@ -307,13 +310,13 @@ class FoodLensViewModel(
     fun submitReport(barcode: String, reason: String) {
         viewModelScope.launch {
             if (currentFirebaseUserOrNull() == null) {
-                _actionMessage.value = "Sign in with Google on Profile to submit a product report."
+                _actionMessage.value = "Sign in on Profile to report a mistake."
                 return@launch
             }
             _isSubmittingReport.value = true
             firestoreRepo.submitProductReport(barcode, reason)
-                .onSuccess { _actionMessage.value = "Report submitted. Thank you for helping keep data accurate." }
-                .onFailure { err -> _actionMessage.value = err.message ?: "Could not submit report." }
+                .onSuccess { _actionMessage.value = "Thanks! Your report was sent." }
+                .onFailure { err -> _actionMessage.value = err.message ?: "Couldn't send your report." }
             _isSubmittingReport.value = false
         }
     }
@@ -324,7 +327,7 @@ class FoodLensViewModel(
             productRepo.clearLocalCaches()
             prefsStore.clearAll()
             _cloudHistory.value = null
-            _actionMessage.value = "Local and cloud records cleared."
+            _actionMessage.value = "All your data has been cleared."
             onDone()
         }
     }

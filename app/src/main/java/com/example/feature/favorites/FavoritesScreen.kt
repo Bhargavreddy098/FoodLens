@@ -62,7 +62,7 @@ fun FavoritesScreen(
             )
             if (items.isNotEmpty()) {
                 Text(
-                    text = "${items.size} bookmarked product${if (items.size == 1) "" else "s"}",
+                    text = "${items.size} saved food${if (items.size == 1) "" else "s"}",
                     style = MaterialTheme.typography.labelSmall.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

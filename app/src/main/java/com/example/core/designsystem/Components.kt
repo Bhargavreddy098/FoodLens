@@ -3,6 +3,7 @@ package com.example.core.designsystem
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import com.example.R
 import com.example.domain.model.NutriScoreGrade
 
 fun nutriScoreColor(grade: NutriScoreGrade): Color = when (grade) {
@@ -48,43 +54,101 @@ fun nutriScoreColor(grade: NutriScoreGrade): Color = when (grade) {
     NutriScoreGrade.UNKNOWN -> NutriScoreUnknown
 }
 
+/** Human-friendly label for how processed a food is (replaces raw NOVA jargon). */
+fun processingPlainLabel(novaGroup: Int?): String = when (novaGroup) {
+    1 -> "Whole food"
+    2 -> "Cooking staple"
+    3 -> "Lightly processed"
+    4 -> "Highly processed"
+    else -> "Not listed"
+}
+
+/** Short friendly description for a nutrition grade A–E. */
+fun gradePlainDescription(grade: NutriScoreGrade): String = when (grade) {
+    NutriScoreGrade.A -> "Great choice"
+    NutriScoreGrade.B -> "Good choice"
+    NutriScoreGrade.C -> "Average choice"
+    NutriScoreGrade.D -> "Eat less often"
+    NutriScoreGrade.E -> "Try to limit"
+    NutriScoreGrade.UNKNOWN -> "No grade yet"
+}
+
 @Composable
-fun FoodLensWordmark(modifier: Modifier = Modifier) {
+fun FoodLensWordmark(
+    modifier: Modifier = Modifier,
+    label: String = "FoodLens"
+) {
     val semantic = LocalFoodLensColors.current
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(semantic.heroInk),
-            contentAlignment = Alignment.Center
+        Surface(
+            modifier = Modifier.size(32.dp),
+            shape = RoundedCornerShape(9.dp),
+            color = Color(0xFFF8F7F4),
+            border = BorderStroke(0.5.dp, semantic.subtleBorder)
         ) {
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.foodlens_logo),
+                contentDescription = "FoodLens logo",
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(semantic.mint)
+                    .size(32.dp)
+                    .padding(1.dp)
+                    .clip(RoundedCornerShape(8.dp))
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Food",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Lens",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun HeaderCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(36.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
             )
         }
     }
+}
+
+@Composable
+fun ThemeToggleButton(
+    isDark: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    HeaderCircleButton(
+        icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+        contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
+        onClick = onToggle,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -98,23 +162,24 @@ fun NutriScoreBadge(
     val accessibilityText = if (grade == NutriScoreGrade.UNKNOWN) {
         "Nutrition grade unavailable"
     } else {
-        "Nutri-Score ${grade.name}: ${grade.description}"
+        "Grade ${grade.name}: ${gradePlainDescription(grade)}"
     }
     Surface(
         modifier = modifier.semantics { contentDescription = accessibilityText },
-        shape = RoundedCornerShape(if (compact) 7.dp else 10.dp),
+        shape = if (compact) CircleShape else RoundedCornerShape(8.dp),
         color = bgColor
     ) {
         Box(
-            modifier = Modifier.padding(
-                horizontal = if (compact) 8.dp else 11.dp,
-                vertical = if (compact) 3.dp else 5.dp
-            ),
+            modifier = if (compact) {
+                Modifier.size(24.dp)
+            } else {
+                Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            },
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = if (compact) label else "Score $label",
-                style = (if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall).tabular(),
+                text = if (compact) label else "Grade $label",
+                style = (if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge).tabular(),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1
@@ -145,19 +210,51 @@ fun NutriScoreScaleRow(
             Surface(
                 modifier = Modifier
                     .weight(if (isSelected) 1.35f else 1f)
-                    .height(if (isSelected) 32.dp else 24.dp),
-                shape = RoundedCornerShape(if (isSelected) 8.dp else 6.dp),
-                color = if (isSelected) color else color.copy(alpha = 0.14f)
+                    .height(if (isSelected) 28.dp else 20.dp),
+                shape = RoundedCornerShape(6.dp),
+                color = if (isSelected) color else MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = item.name,
                         style = if (isSelected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSelected) Color.White else color
+                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun NovaStepGraphic(
+    novaGroup: Int?,
+    modifier: Modifier = Modifier
+) {
+    val activeColor = when (novaGroup) {
+        1 -> NutriScoreA
+        2 -> NutriScoreB
+        3 -> NutriScoreC
+        4 -> NutriScoreE
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(28.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        listOf(12.dp, 16.dp, 22.dp, 28.dp).forEachIndexed { idx, barHeight ->
+            val isActive = novaGroup == idx + 1
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(barHeight)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (isActive) activeColor else MaterialTheme.colorScheme.surfaceContainerHigh)
+            )
         }
     }
 }
@@ -169,23 +266,54 @@ fun NovaBadge(
 ) {
     val semantic = LocalFoodLensColors.current
     val (label, color, container) = when (novaGroup) {
-        1 -> Triple("NOVA 1", semantic.positive, semantic.positiveContainer)
-        2 -> Triple("NOVA 2", MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.secondaryContainer)
-        3 -> Triple("NOVA 3", semantic.amber, semantic.amberContainer)
-        4 -> Triple("NOVA 4", semantic.negative, semantic.negativeContainer)
-        else -> Triple("NOVA N/A", MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
+        1 -> Triple("Whole food", TagGreenFg, if (semantic.isDark) Color(0xFF0B3B24) else TagGreenBg)
+        2 -> Triple("Cooking staple", TagCyanFg, if (semantic.isDark) Color(0xFF0E3240) else TagCyanBg)
+        3 -> Triple("Lightly processed", TagAmberFg, if (semantic.isDark) Color(0xFF3B2809) else TagAmberBg)
+        4 -> Triple("Highly processed", TagRoseFg, if (semantic.isDark) Color(0xFF3D131D) else TagRoseBg)
+        else -> Triple("Not listed", MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
     }
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(7.dp),
+        shape = CircleShape,
         color = container
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelSmall.tabular(),
+            style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = color,
+            color = if (semantic.isDark && novaGroup != null) color.copy(alpha = 0.9f).let {
+                when (novaGroup) {
+                    1 -> Color(0xFF6EE7B7)
+                    2 -> Color(0xFF67E8F9)
+                    3 -> Color(0xFFFCD34D)
+                    4 -> Color(0xFFFDA4AF)
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            } else color,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun SoftTagPill(
+    text: String,
+    backgroundColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = backgroundColor
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
             maxLines = 1
         )
     }
@@ -217,7 +345,7 @@ fun ProductThumbnail(
                     imageVector = Icons.Outlined.Inventory2,
                     contentDescription = contentDescription,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(size * 0.4f)
+                    modifier = Modifier.size(size * 0.42f)
                 )
             }
         } else {
@@ -246,7 +374,7 @@ fun ProductThumbnail(
                             imageVector = Icons.Outlined.Inventory2,
                             contentDescription = contentDescription,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(size * 0.4f)
+                            modifier = Modifier.size(size * 0.42f)
                         )
                     }
                 }
@@ -255,9 +383,6 @@ fun ProductThumbnail(
     }
 }
 
-/**
- * Flat, hairline-bordered surface container following modern HealthTech tonal layering.
- */
 @Composable
 fun FoodLensCard(
     modifier: Modifier = Modifier,
@@ -268,7 +393,7 @@ fun FoodLensCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(20.dp),
         color = containerColor,
         border = BorderStroke(0.5.dp, borderColor),
         tonalElevation = 0.dp,
@@ -278,10 +403,6 @@ fun FoodLensCard(
     }
 }
 
-/**
- * Mobbin/Apple Health-style grouped inset container holding multiple rows separated
- * by crisp 0.5dp hairlines instead of wrapping every single list row in its own card.
- */
 @Composable
 fun GroupedListSection(
     modifier: Modifier = Modifier,
@@ -291,7 +412,7 @@ fun GroupedListSection(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(20.dp),
         color = containerColor,
         border = BorderStroke(0.5.dp, borderColor),
         tonalElevation = 0.dp,
@@ -327,7 +448,7 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -338,7 +459,7 @@ fun SectionHeader(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
         }
@@ -378,7 +499,7 @@ fun NutrientBar(
             .fillMaxWidth()
             .height(6.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         if (animated > 0f) {
             Box(

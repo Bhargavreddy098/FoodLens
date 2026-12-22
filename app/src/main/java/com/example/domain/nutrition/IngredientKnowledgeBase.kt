@@ -13,117 +13,117 @@ object IngredientKnowledgeBase {
     private val entries: Map<String, IngredientExplanation> = mapOf(
         "water" to IngredientExplanation(
             title = "Water",
-            whatItIs = "Primary liquid base used across beverages and prepared foods.",
-            whyUsed = "Provides hydration, texture, and carries flavors or dissolved ingredients.",
-            considerations = "No calories or sodium unless minerals are added."
+            whatItIs = "Plain water used as the base in drinks and foods.",
+            whyUsed = "Keeps foods moist and blends flavors together.",
+            considerations = "No calories or salt."
         ),
         "sugar" to IngredientExplanation(
             title = "Sugar",
-            whatItIs = "Refined sucrose (typically from sugarcane or sugar beet).",
-            whyUsed = "Adds sweetness, browning, volume, and helps preserve shelf life.",
-            considerations = "Contributes free sugars and calories; check total sugars per serving against daily intake goals."
+            whatItIs = "Everyday table sugar from sugarcane or sugar beet.",
+            whyUsed = "Adds sweetness, helps baking brown, and keeps food fresh longer.",
+            considerations = "Adds calories and sweetness; watch the total sugar on the label."
         ),
         "palm oil" to IngredientExplanation(
             title = "Palm oil",
-            whatItIs = "Vegetable oil derived from the fruit of the oil palm tree.",
-            whyUsed = "Semi-solid at room temperature, giving crispness to biscuits and creamy texture to spreads.",
-            considerations = "Higher in saturated fat (~50%) than sunflower or rapeseed oil. Often evaluated for sustainability certifications."
+            whatItIs = "A vegetable oil made from palm fruit.",
+            whyUsed = "Gives biscuits crunch and keeps spreads creamy.",
+            considerations = "Higher in less-healthy fat than sunflower oil or olive oil."
         ),
         "sunflower oil" to IngredientExplanation(
             title = "Sunflower oil",
-            whatItIs = "Plant-based oil pressed from sunflower seeds.",
-            whyUsed = "Used for frying, baking, and keeping textures moist.",
-            considerations = "Lower in saturated fat than palm oil or butter; still energy-dense as all oils are."
+            whatItIs = "A cooking oil pressed from sunflower seeds.",
+            whyUsed = "Used for baking, frying, and keeping foods soft.",
+            considerations = "Lower in less-healthy fat than palm oil or butter."
         ),
         "whole wheat" to IngredientExplanation(
-            title = "Whole wheat / wholegrain",
-            whatItIs = "Wheat grain containing bran, germ, and endosperm.",
-            whyUsed = "Forms the structural base of breads, cereals, and biscuits.",
-            considerations = "Retains more dietary fiber and micronutrients than refined white flour."
+            title = "Whole wheat",
+            whatItIs = "Wheat that keeps the whole grain intact.",
+            whyUsed = "Main base for healthier breads, cereals, and biscuits.",
+            considerations = "Has more fiber and nutrients than white flour."
         ),
         "refined wheat flour" to IngredientExplanation(
-            title = "Refined wheat flour (Maida)",
-            whatItIs = "Wheat flour milled with the bran and germ removed.",
-            whyUsed = "Produces lighter, softer baked goods and longer shelf stability.",
-            considerations = "Contains less fiber than whole-grain flour and is digested more rapidly."
+            title = "White flour (Maida)",
+            whatItIs = "Wheat flour with the fiber-rich outer parts removed.",
+            whyUsed = "Makes baked foods lighter, softer, and last longer.",
+            considerations = "Less filling and lower in fiber than whole wheat."
         ),
         "salt" to IngredientExplanation(
-            title = "Salt (Sodium chloride)",
-            whatItIs = "Mineral compound composed of ~40% sodium and ~60% chloride.",
-            whyUsed = "Enhances flavor, controls fermentation, and helps preserve food.",
-            considerations = "1g of salt equals roughly 400mg of sodium. Monitoring salt helps manage daily sodium intake."
+            title = "Salt",
+            whatItIs = "Everyday cooking salt made mostly of sodium.",
+            whyUsed = "Boosts flavor and helps keep food fresh.",
+            considerations = "Too much salt isn't great for blood pressure. 1g salt equals about 400mg sodium."
         ),
         "citric acid" to IngredientExplanation(
-            title = "Citric acid (E330)",
-            whatItIs = "Organic acid naturally abundant in citrus fruits; commercially produced by fermentation.",
-            whyUsed = "Adjusts acidity, adds tartness, and acts as a mild preservative.",
-            considerations = "Generally recognized as safe; high acidity in drinks can affect tooth enamel with frequent sipping."
+            title = "Citric acid",
+            whatItIs = "A natural sour flavor found in lemons and oranges.",
+            whyUsed = "Adds a tangy taste and keeps drinks fresh.",
+            considerations = "Safe in food. Sipping very sour drinks often can wear on tooth enamel."
         ),
         "soy lecithin" to IngredientExplanation(
-            title = "Soy lecithin (E322)",
-            whatItIs = "Fat-like emulsifier extracted from soybeans.",
-            whyUsed = "Helps oil and water mix smoothly, common in chocolate and baked goods.",
-            considerations = "Used in very small amounts. Those with severe soy allergies should verify refinement status on the label."
+            title = "Soy lecithin",
+            whatItIs = "A natural ingredient taken from soybeans.",
+            whyUsed = "Helps oil and water stay mixed smoothly in chocolate and spreads.",
+            considerations = "Used in tiny amounts. Check the label if you have a soy allergy."
         ),
         "ascorbic acid" to IngredientExplanation(
-            title = "Ascorbic acid (E300 / Vitamin C)",
-            whatItIs = "Vitamin C used as a food ingredient.",
-            whyUsed = "Prevents browning/oxidation and improves dough stability.",
-            considerations = "Acts as an antioxidant preservative; safe at standard food levels."
+            title = "Vitamin C (Ascorbic acid)",
+            whatItIs = "Plain Vitamin C used as a food helper.",
+            whyUsed = "Stops food from turning brown and helps dough hold its shape.",
+            considerations = "Safe and commonly used to keep food looking fresh."
         ),
         "carrageenan" to IngredientExplanation(
-            title = "Carrageenan (E407)",
-            whatItIs = "Thickening and gelling extract derived from red seaweed.",
-            whyUsed = "Stabilizes dairy drinks, plant milks, and desserts to prevent separation.",
-            considerations = "Approved by major food safety authorities within permitted levels."
+            title = "Seaweed thickener",
+            whatItIs = "A smooth thickener made from red seaweed.",
+            whyUsed = "Keeps milk drinks, plant milks, and desserts from separating.",
+            considerations = "Safe to eat in normal food amounts."
         ),
         "maltodextrin" to IngredientExplanation(
             title = "Maltodextrin",
-            whatItIs = "Processed starch derivative made from corn, potato, rice, or wheat.",
-            whyUsed = "Adds body, texture, or acts as a carrier for flavorings and sweeteners.",
-            considerations = "Easily digested carbohydrate with a high glycemic index."
+            whatItIs = "A mild starch made from corn, potato, rice, or wheat.",
+            whyUsed = "Adds thickness or carries flavorings in snacks and mixes.",
+            considerations = "Digests quickly and can raise blood sugar fast."
         ),
         "milk" to IngredientExplanation(
-            title = "Milk / Dairy solids",
-            whatItIs = "Dairy liquid or dried milk components (lactose, casein, whey).",
-            whyUsed = "Contributes protein, calcium, creaminess, and browning.",
-            considerations = "Common allergen (milk/lactose). Check allergen declaration if avoiding dairy."
+            title = "Milk & dairy",
+            whatItIs = "Liquid milk or dried milk powder.",
+            whyUsed = "Adds creaminess, protein, and calcium.",
+            considerations = "Common allergy — check the package if you avoid dairy."
         ),
         "oat" to IngredientExplanation(
             title = "Oats",
-            whatItIs = "Whole cereal grain naturally rich in soluble beta-glucan fiber.",
-            whyUsed = "Base ingredient in porridges, cereals, granola bars, and oat drinks.",
-            considerations = "Naturally gluten-free, though cross-contact can occur unless certified gluten-free."
+            whatItIs = "A whole grain rich in heart-healthy fiber.",
+            whyUsed = "Used in porridge, cereal, snack bars, and oat milk.",
+            considerations = "Naturally gluten-free, though some packs may touch wheat during packing."
         ),
         "high fructose corn syrup" to IngredientExplanation(
-            title = "High-fructose corn syrup",
-            whatItIs = "Liquid sweetener derived from corn starch containing glucose and fructose.",
-            whyUsed = "Provides sweetness and moisture retention at low cost.",
-            considerations = "Functions similarly to table sugar as a free sugar source."
+            title = "Corn syrup sweetener",
+            whatItIs = "A liquid sweetener made from corn.",
+            whyUsed = "Sweetens drinks and keeps baked snacks soft.",
+            considerations = "Counts as added sugar — best to limit."
         ),
         "sodium benzoate" to IngredientExplanation(
-            title = "Sodium benzoate (E211)",
-            whatItIs = "Salt of benzoic acid used as a preservative.",
-            whyUsed = "Inhibits mold, yeast, and bacteria in acidic drinks and sauces.",
-            considerations = "Regulated with strict maximum usage limits across food safety agencies."
+            title = "Freshness helper (Sodium benzoate)",
+            whatItIs = "A common food keeper used in sauces and drinks.",
+            whyUsed = "Stops mold and bacteria from spoiling food quickly.",
+            considerations = "Allowed in strictly controlled tiny amounts."
         ),
         "yeast extract" to IngredientExplanation(
             title = "Yeast extract",
-            whatItIs = "Concentrated savory extract from baker's yeast.",
-            whyUsed = "Adds umami flavor to snacks, soups, and broths.",
-            considerations = "Contains naturally occurring glutamates and can contribute sodium."
+            whatItIs = "A savory seasoning made from baker's yeast.",
+            whyUsed = "Gives chips, soups, and snacks a richer taste.",
+            considerations = "Can add extra salt to the food."
         ),
         "cocoa" to IngredientExplanation(
-            title = "Cocoa powder / solids",
-            whatItIs = "Ground roasted cacao beans with varying levels of cocoa butter.",
-            whyUsed = "Provides chocolate flavor, color, and mild bitterness.",
-            considerations = "Naturally contains small amounts of caffeine and theobromine."
+            title = "Cocoa powder",
+            whatItIs = "Ground roasted cocoa beans.",
+            whyUsed = "Gives chocolate flavor and dark color.",
+            considerations = "Naturally has a tiny amount of caffeine."
         ),
         "baking soda" to IngredientExplanation(
-            title = "Sodium bicarbonate (Baking soda / E500)",
-            whatItIs = "Alkaline leavening agent.",
-            whyUsed = "Helps baked goods rise when combined with acidic ingredients.",
-            considerations = "Contributes a small amount of sodium."
+            title = "Baking soda",
+            whatItIs = "A common kitchen powder used for baking.",
+            whyUsed = "Helps cakes, breads, and biscuits rise and turn fluffy.",
+            considerations = "Adds a very small amount of sodium."
         )
     )
 

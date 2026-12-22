@@ -55,15 +55,15 @@ import com.example.domain.model.UserDietaryPreferences
 private val DietOptions = listOf(
     "vegetarian" to "Vegetarian",
     "vegan" to "Vegan",
-    "gluten_avoidance" to "Gluten avoidance",
-    "dairy_avoidance" to "Dairy avoidance"
+    "gluten_avoidance" to "Avoid gluten",
+    "dairy_avoidance" to "Avoid dairy"
 )
 
 private val GoalOptions = listOf(
-    "reduce_sugar" to "Reduce sugar",
-    "reduce_sodium" to "Reduce sodium",
-    "higher_protein" to "Higher protein",
-    "higher_fiber" to "Higher fiber"
+    "reduce_sugar" to "Less sugar",
+    "reduce_sodium" to "Less salt",
+    "higher_protein" to "More protein",
+    "higher_fiber" to "More fiber"
 )
 
 private val AllergenOptions = listOf(
@@ -180,7 +180,7 @@ fun DietaryPreferencesScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Optional and editable anytime. FoodLens stores dietary preferences privately and never alters a product's published Nutri-Score. Always confirm allergens on the physical package label.",
+                            text = "Optional and easy to change anytime. Your choices stay private and never change a food's grade. Always check the package label for allergies.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )

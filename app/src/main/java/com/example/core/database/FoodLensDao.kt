@@ -22,6 +22,9 @@ interface FoodLensDao {
     @Query("SELECT * FROM cached_products WHERE name LIKE '%' || :query || '%' OR brand LIKE '%' || :query || '%' LIMIT 30")
     suspend fun searchCachedProducts(query: String): List<CachedProductEntity>
 
+    @Query("SELECT * FROM cached_products")
+    fun observeAllProducts(): Flow<List<CachedProductEntity>>
+
     // Local history
     @Query("SELECT * FROM local_history ORDER BY scannedAtEpochMs DESC LIMIT :limit")
     fun observeHistory(limit: Int = 100): Flow<List<LocalHistoryEntity>>

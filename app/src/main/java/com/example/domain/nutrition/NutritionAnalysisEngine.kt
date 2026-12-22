@@ -390,10 +390,10 @@ object NutritionAnalysisEngine {
         val (prefMatches, prefConflicts) = evaluatePreferences(product, preferences)
 
         val novaExplanation = when (product.novaGroup) {
-            1 -> "Group 1 — Unprocessed or minimally processed foods such as fresh fruit, oats, milk, or plain rice."
-            2 -> "Group 2 — Processed culinary ingredients such as oils, butter, sugar, or salt used in home cooking."
-            3 -> "Group 3 — Processed foods made by combining Group 1 foods with salt, sugar, or oil (e.g., simple canned foods or cheese)."
-            4 -> "Group 4 — Ultra-processed foods formulated with industrial ingredients, flavorings, emulsifiers, or colorants."
+            1 -> "Whole or barely changed food, like fresh fruit, oats, milk, or plain rice."
+            2 -> "Simple kitchen staple, like oil, butter, sugar, or salt used for cooking."
+            3 -> "Lightly processed food, made from basic ingredients with added salt, sugar, or oil."
+            4 -> "Highly processed food with factory-made flavors, colors, or texture helpers."
             else -> null
         }
 
