@@ -7,12 +7,44 @@ import com.example.domain.model.NutrientFacts
 import com.example.domain.model.ProductSource
 import java.util.Locale
 
+import kotlin.math.round
+
 object ProductMapper {
 
-    private val beverageKeywords = listOf(
-        "beverages", "beverage", "drinks", "drink", "juices", "juice",
-        "sodas", "soda", "soft-drinks", "water", "waters", "milk", "milks",
-        "plant-based-beverages", "tea", "coffee", "smoothies", "energy-drinks"
+    private val exactBeverageSlugs = setOf(
+        "beverages", "beverage", "non-alcoholic-beverages", "alcoholic-beverages",
+        "carbonated-drinks", "soft-drinks", "sodas", "soda", "waters", "water",
+        "mineral-waters", "spring-waters", "flavored-waters", "juices-and-nectars",
+        "fruit-juices", "vegetable-juices", "juices", "juice", "nectars",
+        "plant-based-beverages", "plant-based-milk-alternatives", "milks", "milk",
+        "dairy-drinks", "fermented-milk-drinks", "milkshakes", "energy-drinks",
+        "sports-drinks", "isotonic-drinks", "iced-teas", "teas", "coffees",
+        "smoothies", "smoothie", "hot-beverages", "cold-beverages", "kombucha",
+        "beers", "wines", "spirits", "ciders"
+    )
+
+    private val beverageTokens = setOf(
+        "beverage", "beverages", "drink", "drinks", "juice", "juices",
+        "soda", "sodas", "smoothie", "smoothies", "milkshake", "milkshakes",
+        "kombucha", "water", "waters", "milk", "milks", "tea", "teas",
+        "coffee", "coffees"
+    )
+
+    private val nonBeverageFoodTokens = setOf(
+        "oil", "oils", "butter", "ghee", "chocolate", "chocolates", "cake", "cakes",
+        "biscuit", "biscuits", "cookie", "cookies", "candy", "candies",
+        "confection", "confectionery", "cheese", "yogurt", "yoghurt",
+        "steak", "steaks", "meat", "meats", "melon", "sauce", "sauces", "dressing",
+        "soup", "soups", "bread", "cereal", "cereals", "chip", "chips",
+        "snack", "snacks", "paste", "spread", "spreads", "jam", "jams"
+    )
+
+    private val nonBeverageCompoundMarkers = listOf(
+        "foods-and-beverages", "ice-cream", "iced-coffee-cake", "tea-biscuit", "coffee-cake"
+    )
+
+    private val nonBeverageContainerExclusionTokens = setOf(
+        "oil", "oils", "fat", "fats", "sauce", "sauces", "dressing", "ghee", "butter"
     )
 
     fun mapOffProduct(dto: OffProductDto, fallbackBarcode: String? = null): FoodProduct? {
@@ -29,19 +61,54 @@ object ProductMapper {
 
         val isBeverage = detectBeverage(categoriesTags, dto.productQuantityUnit, dto.servingSize)
 
+        val (pkgValue, pkgUnit) = parseQuantity(dto.productQuantity, dto.productQuantityUnit, dto.quantity)
+        val (srvValue, srvUnit) = parseQuantity(dto.servingQuantity, dto.servingQuantityUnit, dto.servingSize)
+
+        val servingTo100Factor: Double? = if (
+            srvValue != null && srvValue > 0.0 && (srvUnit == "g" || srvUnit == "ml")
+        ) {
+            100.0 / srvValue
+        } else {
+            null
+        }
+
+        fun readPer100WithServingFallback(
+            per100Key: String,
+            servingKey: String,
+            transform: (Double) -> Double = { it },
+            decimals: Int = 2
+        ): Double? {
+            readDouble(nutriments, per100Key)?.let { return transform(it) }
+            val factor = servingTo100Factor ?: return null
+            return readDouble(nutriments, servingKey)?.let { roundTo(transform(it) * factor, decimals) }
+        }
+
         val energyKcal100 = readDouble(nutriments, "energy-kcal_100g")
             ?: readDouble(nutriments, "energy-kcal")
-            ?: readDouble(nutriments, "energy-kj_100g")?.let { it / 4.184 }
-        val fat100 = readDouble(nutriments, "fat_100g")
-        val satFat100 = readDouble(nutriments, "saturated-fat_100g")
-        val carbs100 = readDouble(nutriments, "carbohydrates_100g")
-        val sugars100 = readDouble(nutriments, "sugars_100g")
-        val addedSugars100 = readDouble(nutriments, "added-sugars_100g")
-        val fiber100 = readDouble(nutriments, "fiber_100g")
-        val protein100 = readDouble(nutriments, "proteins_100g")
+            ?: readDouble(nutriments, "energy-kj_100g")?.let { roundTo(it / 4.184, 1) }
+            ?: servingTo100Factor?.let { factor ->
+                readDouble(nutriments, "energy-kcal_serving")?.let { roundTo(it * factor, 1) }
+                    ?: readDouble(nutriments, "energy-kj_serving")?.let { roundTo((it / 4.184) * factor, 1) }
+            }
+        val fat100 = readPer100WithServingFallback("fat_100g", "fat_serving")
+        val satFat100 = readPer100WithServingFallback("saturated-fat_100g", "saturated-fat_serving")
+        val carbs100 = readPer100WithServingFallback("carbohydrates_100g", "carbohydrates_serving")
+        val sugars100 = readPer100WithServingFallback("sugars_100g", "sugars_serving")
+        val addedSugars100 = readPer100WithServingFallback("added-sugars_100g", "added-sugars_serving")
+        val fiber100 = readPer100WithServingFallback("fiber_100g", "fiber_serving")
+        val protein100 = readPer100WithServingFallback("proteins_100g", "proteins_serving")
         // Keep sodium (mg) and salt (g) strictly separate; Open Food Facts stores sodium_100g in grams.
-        val sodiumMg100 = readDouble(nutriments, "sodium_100g")?.let { it * 1000.0 }
-        val saltG100 = readDouble(nutriments, "salt_100g")
+        val sodiumMg100 = readPer100WithServingFallback(
+            per100Key = "sodium_100g",
+            servingKey = "sodium_serving",
+            transform = { it * 1000.0 },
+            decimals = 1
+        )
+        val saltG100 = readPer100WithServingFallback(
+            per100Key = "salt_100g",
+            servingKey = "salt_serving",
+            decimals = 3
+        )
 
         val hasServing = listOf(
             "energy-kcal_serving", "fat_serving", "sugars_serving", "proteins_serving", "salt_serving"
@@ -69,8 +136,6 @@ object ProductMapper {
         val allergensKnown = dto.allergensTags != null || !dto.allergensFromIngredients.isNullOrBlank() || !ingredientsText.isNullOrBlank()
 
         val nova = parseNova(dto.novaGroup)
-        val (pkgValue, pkgUnit) = parseQuantity(dto.productQuantity, dto.productQuantityUnit, dto.quantity)
-        val (srvValue, srvUnit) = parseQuantity(dto.servingQuantity, dto.servingQuantityUnit, dto.servingSize)
 
         return FoodProduct(
             barcode = barcode,
@@ -165,13 +230,36 @@ object ProductMapper {
     }
 
     private fun detectBeverage(categoriesTags: List<String>, unit: String?, servingSize: String?): Boolean {
-        val tagHit = categoriesTags.any { tag ->
-            val lower = tag.lowercase(Locale.ROOT)
-            beverageKeywords.any { kw -> lower.contains(kw) }
+        val slugs = categoriesTags.map { tag ->
+            tag.substringAfter(":", tag).trim().lowercase(Locale.ROOT)
+        }.filter { it.isNotBlank() }
+
+        val hasExplicitBeverageTag = slugs.any { slug ->
+            val tokens = slug.split('-')
+            val excluded = nonBeverageCompoundMarkers.any { marker -> slug.contains(marker) } ||
+                tokens.any { token -> token in nonBeverageFoodTokens }
+            if (excluded) {
+                false
+            } else {
+                slug in exactBeverageSlugs || tokens.any { token -> token in beverageTokens }
+            }
         }
-        if (tagHit) return true
+        if (hasExplicitBeverageTag) return true
+
+        val hasNonBeverageFoodTag = slugs.any { slug ->
+            !slug.contains("foods-and-beverages") &&
+                slug.split('-').any { token -> token in nonBeverageContainerExclusionTokens }
+        }
+        if (hasNonBeverageFoodTag) return false
+
         if (unit?.equals("ml", ignoreCase = true) == true || unit?.equals("l", ignoreCase = true) == true) return true
-        return servingSize?.lowercase(Locale.ROOT)?.contains(" ml") == true
+        return servingSize?.lowercase(Locale.ROOT)?.contains(Regex("""\b\d+(?:[.,]\d+)?\s*ml\b""")) == true
+    }
+
+    private fun roundTo(value: Double, decimals: Int): Double {
+        var factor = 1.0
+        repeat(decimals) { factor *= 10.0 }
+        return round(value * factor) / factor
     }
 
     fun cleanTag(raw: String): String {

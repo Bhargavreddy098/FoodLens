@@ -446,11 +446,65 @@ fun ProductResultScreen(
                                             Spacer(modifier = Modifier.width(8.dp))
                                             FoodLensScoreRing(
                                                 score = scoreResult.score,
-                                                label = "score",
+                                                label = if (scoreResult.score != null) "score" else "no data",
                                                 size = 64.dp,
                                                 strokeWidth = 5.dp,
                                                 captionText = "score"
                                             )
+                                        }
+
+                                        val hasAnyNutrient = product.nutritionPer100.let { n ->
+                                            listOf(
+                                                n.energyKcal, n.totalFatG, n.saturatedFatG,
+                                                n.carbohydratesG, n.totalSugarsG, n.addedSugarsG,
+                                                n.fiberG, n.proteinG, n.sodiumMg, n.saltG
+                                            ).any { it != null }
+                                        }
+                                        if (scoreResult.score == null) {
+                                            HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Row(
+                                                    verticalAlignment = Alignment.Top,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Info,
+                                                        contentDescription = null,
+                                                        tint = semantic.amber,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        text = if (!hasAnyNutrient) {
+                                                            "Open Food Facts doesn't have nutrition data for this product yet. ${scoreResult.methodologyCaption}"
+                                                        } else {
+                                                            scoreResult.methodologyCaption
+                                                        },
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                OutlinedButton(
+                                                    onClick = { onScanLabel(product.barcode) },
+                                                    shape = CircleShape,
+                                                    border = BorderStroke(0.5.dp, semantic.subtleBorder),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(40.dp)
+                                                        .testTag("product_incomplete_scan_label_button")
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.QrCodeScanner,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(15.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "Read food label to score",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
                                         }
 
                                         // Attribute tags divider
@@ -1371,7 +1425,21 @@ private fun buildPlainTakeaway(
         parts.add("Watch out: ${assessment.concerns.first().lowercase()}.")
     }
     if (parts.isEmpty()) {
-        return "${product.name} is rated ${gradePlainDescription(product.nutriScoreGrade).lowercase()}. Check the nutrition list below for the full picture."
+        val hasAnyNutrient = product.nutritionPer100.let { n ->
+            listOf(
+                n.energyKcal, n.totalFatG, n.saturatedFatG,
+                n.carbohydratesG, n.totalSugarsG, n.addedSugarsG,
+                n.fiberG, n.proteinG, n.sodiumMg, n.saltG
+            ).any { it != null }
+        }
+        return when {
+            product.nutriScoreGrade == NutriScoreGrade.UNKNOWN && !hasAnyNutrient ->
+                "Nutrition facts aren't listed for ${product.name} yet. Scan the label on the back to calculate a score."
+            product.nutriScoreGrade == NutriScoreGrade.UNKNOWN ->
+                "No official grade is listed for ${product.name} yet. Check the nutrition facts below for the full picture."
+            else ->
+                "${product.name} is rated ${gradePlainDescription(product.nutriScoreGrade).lowercase()}. Check the nutrition list below for the full picture."
+        }
     }
     return parts.joinToString(" ")
 }
