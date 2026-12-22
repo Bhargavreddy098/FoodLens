@@ -32,16 +32,21 @@ import java.util.UUID
  * Never self-authenticates; enforces requireUserId() on every operation.
  */
 class FirestoreUserRepository(
-    private val db: FirebaseFirestore
+    private val db: FirebaseFirestore?
 ) {
-    private val auth get() = Firebase.auth
+    private fun requireDb(): FirebaseFirestore =
+        db ?: throw IllegalStateException("Cloud sync is unavailable in this build because Firebase is not configured.")
+
+    private fun currentUserUid(): String? {
+        if (db == null) return null
+        return runCatching { Firebase.auth.currentUser?.uid }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
 
     private fun requireUserId(): String =
-        auth.currentUser?.uid
-            ?.takeIf { it.isNotBlank() }
+        currentUserUid()
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
 
-    private fun currentUidOrNull(): String? = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+    private fun currentUidOrNull(): String? = currentUserUid()
 
     suspend fun ensureUserProfile(
         displayName: String,
@@ -49,8 +54,9 @@ class FirestoreUserRepository(
         country: String?,
         theme: String
     ): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         val uid = currentUidOrNull() ?: return Result.failure(IllegalStateException("Not signed in"))
-        val docRef = db.collection("users").document(uid)
+        val docRef = firestore.collection("users").document(uid)
         return try {
             val snap = docRef.get().await()
             if (!snap.exists()) {
@@ -86,8 +92,9 @@ class FirestoreUserRepository(
     suspend fun saveDietaryPreferences(prefs: UserDietaryPreferences): Result<Unit> {
         var docPath = "users/unauthenticated/preferences/dietary"
         return try {
+            val firestore = requireDb()
             val uid = requireUserId()
-            val docRef = db.collection("users").document(uid).collection("preferences").document("dietary")
+            val docRef = firestore.collection("users").document(uid).collection("preferences").document("dietary")
             docPath = docRef.path
             val payload = mapOf(
                 "userId" to uid,
@@ -119,10 +126,14 @@ class FirestoreUserRepository(
     }
 
     fun observeScanHistory(limit: Long = 50L): Flow<List<ScanHistoryItem>> = flow {
+        val firestore = db ?: run {
+            emit(emptyList())
+            return@flow
+        }
         val uid = requireUserId()
         val path = "users/$uid/scanHistory"
         emitAll(
-            db.collection("users").document(uid).collection("scanHistory")
+            firestore.collection("users").document(uid).collection("scanHistory")
                 .orderBy("scannedAt", Query.Direction.DESCENDING)
                 .limit(limit)
                 .snapshots()
@@ -150,7 +161,7 @@ class FirestoreUserRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && currentUidOrNull() == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -159,9 +170,10 @@ class FirestoreUserRepository(
     }
 
     suspend fun recordScan(product: FoodProduct): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         val uid = currentUidOrNull() ?: return Result.success(Unit)
         val docId = sanitizeDocId(product.barcode)
-        val docRef = db.collection("users").document(uid).collection("scanHistory").document(docId)
+        val docRef = firestore.collection("users").document(uid).collection("scanHistory").document(docId)
         return try {
             val gradeStr = product.nutriScoreGrade.name
             val payload = mapOf(
@@ -186,8 +198,9 @@ class FirestoreUserRepository(
     }
 
     suspend fun deleteHistoryEntry(barcode: String): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         val uid = currentUidOrNull() ?: return Result.success(Unit)
-        val docRef = db.collection("users").document(uid).collection("scanHistory").document(sanitizeDocId(barcode))
+        val docRef = firestore.collection("users").document(uid).collection("scanHistory").document(sanitizeDocId(barcode))
         return try {
             docRef.delete().await()
             Result.success(Unit)
@@ -200,12 +213,13 @@ class FirestoreUserRepository(
     }
 
     suspend fun clearAllHistory(): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         val uid = currentUidOrNull() ?: return Result.success(Unit)
-        val col = db.collection("users").document(uid).collection("scanHistory")
+        val col = firestore.collection("users").document(uid).collection("scanHistory")
         return try {
             val docs = col.limit(200).get().await()
             if (!docs.isEmpty) {
-                val batch = db.batch()
+                val batch = firestore.batch()
                 docs.documents.forEach { batch.delete(it.reference) }
                 batch.commit().await()
             }
@@ -219,10 +233,14 @@ class FirestoreUserRepository(
     }
 
     fun observeFavorites(): Flow<List<FavoriteItem>> = flow {
+        val firestore = db ?: run {
+            emit(emptyList())
+            return@flow
+        }
         val uid = requireUserId()
         val path = "users/$uid/favorites"
         emitAll(
-            db.collection("users").document(uid).collection("favorites")
+            firestore.collection("users").document(uid).collection("favorites")
                 .orderBy("addedAt", Query.Direction.DESCENDING)
                 .snapshots()
                 .map { snapshot ->
@@ -246,7 +264,7 @@ class FirestoreUserRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && currentUidOrNull() == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -255,9 +273,10 @@ class FirestoreUserRepository(
     }
 
     suspend fun setFavorite(product: FoodProduct, favorite: Boolean): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         val uid = currentUidOrNull() ?: return Result.success(Unit)
         val barcode = product.barcode
-        val docRef = db.collection("users").document(uid).collection("favorites").document(barcode)
+        val docRef = firestore.collection("users").document(uid).collection("favorites").document(barcode)
         return try {
             if (favorite) {
                 val snap = docRef.get().await()
@@ -294,9 +313,10 @@ class FirestoreUserRepository(
     }
 
     suspend fun saveCustomProduct(product: FoodProduct): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         val uid = currentUidOrNull() ?: return Result.success(Unit)
         val docId = "ocr_${sanitizeDocId(product.barcode)}"
-        val docRef = db.collection("users").document(uid).collection("customProducts").document(docId)
+        val docRef = firestore.collection("users").document(uid).collection("customProducts").document(docId)
         val n = product.nutritionPer100
         return try {
             val commonFields = mutableMapOf<String, Any?>(
@@ -339,10 +359,11 @@ class FirestoreUserRepository(
     suspend fun submitProductReport(barcode: String, reason: String): Result<Unit> {
         var docPath = "productReports"
         return try {
+            val firestore = requireDb()
             val uid = requireUserId()
             require(reason.isNotBlank()) { "Please describe the issue." }
             val reportId = "rep_${UUID.randomUUID().toString().replace("-", "").take(20)}"
-            val docRef = db.collection("productReports").document(reportId)
+            val docRef = firestore.collection("productReports").document(reportId)
             docPath = docRef.path
             val payload = mapOf(
                 "userId" to uid,
@@ -362,13 +383,14 @@ class FirestoreUserRepository(
     }
 
     suspend fun deleteAllUserData(): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         val uid = currentUidOrNull() ?: return Result.success(Unit)
-        val userRef = db.collection("users").document(uid)
+        val userRef = firestore.collection("users").document(uid)
         return try {
             listOf("preferences", "scanHistory", "favorites", "customProducts").forEach { sub ->
                 val snap = userRef.collection(sub).limit(200).get().await()
                 if (!snap.isEmpty) {
-                    val batch = db.batch()
+                    val batch = firestore.batch()
                     snap.documents.forEach { batch.delete(it.reference) }
                     batch.commit().await()
                 }

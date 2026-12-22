@@ -107,8 +107,11 @@ class FoodLensViewModel(
         }
     }
 
+    private fun currentFirebaseUserOrNull() =
+        runCatching { Firebase.auth.currentUser }.getOrNull()
+
     fun attachCloudSyncIfSignedIn() {
-        val user = Firebase.auth.currentUser ?: return
+        val user = currentFirebaseUserOrNull() ?: return
         cloudSyncJob?.cancel()
         cloudSyncJob = viewModelScope.launch {
             val s = prefsStore.settingsFlow.first()
@@ -257,7 +260,7 @@ class FoodLensViewModel(
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             prefsStore.setThemeMode(mode)
-            Firebase.auth.currentUser?.let { user ->
+            currentFirebaseUserOrNull()?.let { user ->
                 val s = settings.value
                 firestoreRepo.ensureUserProfile(
                     displayName = user.displayName ?: "FoodLens Member",
@@ -272,7 +275,7 @@ class FoodLensViewModel(
     fun setLanguage(lang: AppLanguage) {
         viewModelScope.launch {
             prefsStore.setLanguage(lang)
-            Firebase.auth.currentUser?.let { user ->
+            currentFirebaseUserOrNull()?.let { user ->
                 val s = settings.value
                 firestoreRepo.ensureUserProfile(
                     displayName = user.displayName ?: "FoodLens Member",
@@ -291,7 +294,7 @@ class FoodLensViewModel(
                 allergens = prefs.allergens,
                 goals = prefs.nutritionGoals
             )
-            if (Firebase.auth.currentUser != null) {
+            if (currentFirebaseUserOrNull() != null) {
                 firestoreRepo.saveDietaryPreferences(prefs)
                     .onSuccess { _actionMessage.value = "Preferences saved and synced." }
                     .onFailure { _actionMessage.value = "Saved locally. Cloud sync failed." }
@@ -303,7 +306,7 @@ class FoodLensViewModel(
 
     fun submitReport(barcode: String, reason: String) {
         viewModelScope.launch {
-            if (Firebase.auth.currentUser == null) {
+            if (currentFirebaseUserOrNull() == null) {
                 _actionMessage.value = "Sign in with Google on Profile to submit a product report."
                 return@launch
             }

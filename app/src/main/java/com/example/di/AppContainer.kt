@@ -9,6 +9,7 @@ import com.example.data.remote.FirestoreUserRepository
 import com.example.data.remote.GeminiExplanationService
 import com.example.data.remote.OpenFoodFactsApi
 import com.example.data.repository.ProductRepository
+import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 
 /**
@@ -30,10 +31,16 @@ class AppContainer(context: Context) {
         OpenFoodFactsApi.create(isDebug = BuildConfig.DEBUG)
     }
 
-    val firestore: FirebaseFirestore by lazy {
-        FirebaseFirestore.getInstance(
-            appContext.getString(R.string.firestore_database_id)
-        )
+    val firestore: FirebaseFirestore? by lazy {
+        if (FirebaseApp.getApps(appContext).isEmpty()) {
+            null
+        } else {
+            runCatching {
+                FirebaseFirestore.getInstance(
+                    appContext.getString(R.string.firestore_database_id)
+                )
+            }.getOrNull()
+        }
     }
 
     val firestoreUserRepository: FirestoreUserRepository by lazy {
