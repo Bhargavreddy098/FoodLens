@@ -62,6 +62,35 @@ FoodLens follows a pragmatic MVVM + Clean Architecture layout inside `app/src/ma
 - Cloud Functions deployment requires the Firebase Blaze plan.
 - Firebase Storage and Crashlytics require manual activation in the Firebase Console if desired beyond the provisioned Firestore/Auth/AI Logic setup.
 
-## Release Build
+## Building an APK & Releases
 
-Configure a release keystore and set `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables before running `./gradlew :app:bundleRelease`.
+- **Debug APK (recommended, no release keystore needed):**
+  ```bash
+  ./gradlew :app:assembleDebug
+  ```
+  Output: `app/build/outputs/apk/debug/app-debug.apk`
+  *(If `debug.keystore` is missing locally, decode `debug.keystore.base64` into `debug.keystore` or generate one with `keytool`.)*
+
+- **Release APK:**
+  ```bash
+  ./gradlew :app:assembleRelease
+  ```
+  Output: `app/build/outputs/apk/release/app-release.apk`
+
+- **Google Play App Bundle (.aab):**
+  ```bash
+  ./gradlew :app:bundleRelease
+  ```
+
+### Release Signing Requirements
+Release builds (`assembleRelease` and `bundleRelease`) use the `release` signing configuration in `app/build.gradle.kts` and require a valid upload keystore plus these environment variables:
+- `KEYSTORE_PATH` (defaults to `./my-upload-key.jks`)
+- `STORE_PASSWORD`
+- `KEY_PASSWORD`
+
+### Download APK from GitHub
+Every push to `main` (or `master`), or manual run from the **Actions** tab, executes `.github/workflows/build-apk.yml`, which:
+1. Sets up JDK 17 and uses the runner's preinstalled Android SDK (`platforms;android-37.0` and `build-tools;37.0.0`).
+2. Prepares `debug.keystore` (decoding `debug.keystore.base64` or generating a temporary debug keystore).
+3. Runs `./gradlew :app:assembleDebug --no-daemon`.
+4. Uploads **`FoodLens.apk`** as a downloadable **GitHub Actions** artifact (`FoodLens-apk`) and publishes it directly under **Releases** (`latest`).
