@@ -4,9 +4,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,8 +62,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -65,8 +81,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.FoodLensTheme
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.firebase.configureAppCheck
 import com.example.core.navigation.FoodLensRoutes
 import com.example.di.AppContainer
@@ -281,10 +300,43 @@ private fun FoodLensMainApp(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            val reducedMotion = rememberReducedMotion()
             NavHost(
                 navController = navController,
                 startDestination = FoodLensRoutes.HOME,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = {
+                    if (reducedMotion) fadeIn(tween(0))
+                    else fadeIn(tween(240, easing = FoodLensMotion.StandardOutEasing)) +
+                        slideInHorizontally(
+                            animationSpec = tween(260, easing = FoodLensMotion.StandardOutEasing),
+                            initialOffsetX = { fullWidth -> fullWidth / 12 }
+                        )
+                },
+                exitTransition = {
+                    if (reducedMotion) fadeOut(tween(0))
+                    else fadeOut(tween(180)) +
+                        slideOutHorizontally(
+                            animationSpec = tween(220, easing = FoodLensMotion.StandardOutEasing),
+                            targetOffsetX = { fullWidth -> -fullWidth / 16 }
+                        )
+                },
+                popEnterTransition = {
+                    if (reducedMotion) fadeIn(tween(0))
+                    else fadeIn(tween(220, easing = FoodLensMotion.StandardOutEasing)) +
+                        slideInHorizontally(
+                            animationSpec = tween(240, easing = FoodLensMotion.StandardOutEasing),
+                            initialOffsetX = { fullWidth -> -fullWidth / 16 }
+                        )
+                },
+                popExitTransition = {
+                    if (reducedMotion) fadeOut(tween(0))
+                    else fadeOut(tween(180)) +
+                        slideOutHorizontally(
+                            animationSpec = tween(220, easing = FoodLensMotion.StandardOutEasing),
+                            targetOffsetX = { fullWidth -> fullWidth / 12 }
+                        )
+                }
             ) {
                 composable(FoodLensRoutes.HOME) {
                     Box(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
@@ -562,6 +614,8 @@ private fun FloatingPillBottomNav(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberReducedMotion()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -587,51 +641,125 @@ private fun FloatingPillBottomNav(
             ) {
                 pillNavItems.forEach { item ->
                     val selected = currentRoute == item.route
+                    val tabInteraction = remember { MutableInteractionSource() }
+                    val pillColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            androidx.compose.ui.graphics.Color.Transparent
+                        },
+                        animationSpec = if (reducedMotion) tween(0) else tween(220),
+                        label = "navPillBg_${item.route}"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.12f else 1f,
+                        animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.bouncyPopSpring(),
+                        label = "navIconScale_${item.route}"
+                    )
+                    val iconTint by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = if (reducedMotion) tween(0) else tween(200),
+                        label = "navIconTint_${item.route}"
+                    )
                     Box(
                         modifier = Modifier
                             .width(52.dp)
                             .height(40.dp)
+                            .pressScale(tabInteraction, pressedScale = 0.90f)
                             .clip(CircleShape)
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primaryContainer
-                                else androidx.compose.ui.graphics.Color.Transparent
-                            )
-                            .clickable { onSelectRoute(item.route) }
+                            .background(pillColor)
+                            .clickable(
+                                interactionSource = tabInteraction,
+                                indication = null
+                            ) {
+                                if (!selected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                onSelectRoute(item.route)
+                            }
                             .testTag("nav_${item.route}"),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (selected) item.selectedIcon else item.icon,
                             contentDescription = item.contentDesc,
-                            tint = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(21.dp)
+                            tint = iconTint,
+                            modifier = Modifier
+                                .size(21.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
                         )
                     }
                 }
             }
         }
 
-        // Separate circular emerald Scan button
-        Surface(
-            onClick = onScanClick,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.secondary,
-            shadowElevation = 2.dp,
-            modifier = Modifier
-                .size(52.dp)
-                .testTag("nav_${FoodLensRoutes.SCAN}")
+        // Separate circular emerald Scan button with subtle breathing halo & tactile spring dip
+        val scanInteraction = remember { MutableInteractionSource() }
+        val haloTransition = rememberInfiniteTransition(label = "scanHalo")
+        val haloScale by haloTransition.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.24f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "scanHaloScale"
+        )
+        val haloAlpha by haloTransition.animateFloat(
+            initialValue = 0.28f,
+            targetValue = 0.04f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "scanHaloAlpha"
+        )
+        Box(
+            modifier = Modifier.size(56.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.QrCodeScanner,
-                    contentDescription = "Scan barcode",
-                    tint = MaterialTheme.colorScheme.onSecondary,
-                    modifier = Modifier.size(23.dp)
+            if (!reducedMotion) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .graphicsLayer {
+                            scaleX = haloScale
+                            scaleY = haloScale
+                            alpha = haloAlpha
+                        }
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondary)
                 )
+            }
+            Surface(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onScanClick()
+                },
+                interactionSource = scanInteraction,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondary,
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .size(52.dp)
+                    .pressScale(scanInteraction, pressedScale = 0.89f)
+                    .testTag("nav_${FoodLensRoutes.SCAN}")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.QrCodeScanner,
+                        contentDescription = "Scan barcode",
+                        tint = MaterialTheme.colorScheme.onSecondary,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
             }
         }
     }

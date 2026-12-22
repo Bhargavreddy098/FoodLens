@@ -20,6 +20,7 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -31,6 +32,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +97,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.core.designsystem.MintAccent
+import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.utilities.BarcodeValidator
 import com.example.feature.home.ManualBarcodeDialog
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -342,9 +346,21 @@ fun BarcodeScannerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val reducedMotion = rememberReducedMotion()
+                        val dotTransition = rememberInfiniteTransition(label = "readyDotPulse")
+                        val dotAlpha by dotTransition.animateFloat(
+                            initialValue = 1f,
+                            targetValue = 0.35f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "readyDotAlpha"
+                        )
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
+                                .graphicsLayer { alpha = if (reducedMotion) 1f else dotAlpha }
                                 .clip(CircleShape)
                                 .background(MintAccent)
                         )
@@ -435,29 +451,47 @@ fun BarcodeScannerScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val reducedMotion = rememberReducedMotion()
                         ScannerMode.entries.forEach { mode ->
                             val selected = selectedMode == mode
+                            val modeBg by animateColorAsState(
+                                targetValue = if (selected) MintAccent else Color.Transparent,
+                                animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                label = "scanModeBg_${mode.name}"
+                            )
+                            val modeFg by animateColorAsState(
+                                targetValue = if (selected) Color(0xFF022C22) else Color(0xFF9CA8A2),
+                                animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                label = "scanModeFg_${mode.name}"
+                            )
+                            val modeInteraction = remember { MutableInteractionSource() }
                             Surface(
                                 shape = CircleShape,
-                                color = if (selected) MintAccent else Color.Transparent,
-                                modifier = Modifier.clickable {
-                                    selectedMode = mode
-                                    statusMessage = null
-                                    if (mode == ScannerMode.PHOTO) {
-                                        photoPickerLauncher.launch(
-                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                        )
-                                    } else if (mode == ScannerMode.LABEL && onOpenLabelScanner != null) {
-                                        onOpenLabelScanner()
+                                color = modeBg,
+                                modifier = Modifier
+                                    .pressScale(modeInteraction, pressedScale = 0.93f)
+                                    .clickable(
+                                        interactionSource = modeInteraction,
+                                        indication = null
+                                    ) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedMode = mode
+                                        statusMessage = null
+                                        if (mode == ScannerMode.PHOTO) {
+                                            photoPickerLauncher.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                            )
+                                        } else if (mode == ScannerMode.LABEL && onOpenLabelScanner != null) {
+                                            onOpenLabelScanner()
+                                        }
                                     }
-                                }
                             ) {
                                 Text(
                                     text = mode.label,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) Color(0xFF022C22) else Color(0xFF9CA8A2)
+                                    color = modeFg
                                 )
                             }
                         }
@@ -478,18 +512,22 @@ fun BarcodeScannerScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val galleryInteraction = remember { MutableInteractionSource() }
                         Surface(
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 photoPickerLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
+                            interactionSource = galleryInteraction,
                             shape = CircleShape,
                             color = Color(0xFF19211D),
                             border = BorderStroke(1.dp, Color(0xFF232D28)),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
+                                .pressScale(galleryInteraction, pressedScale = 0.95f)
                                 .testTag("scanner_gallery_button")
                         ) {
                             Row(
@@ -512,13 +550,19 @@ fun BarcodeScannerScreen(
                             }
                         }
 
+                        val manualInteraction = remember { MutableInteractionSource() }
                         Surface(
-                            onClick = { showManualDialog = true },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showManualDialog = true
+                            },
+                            interactionSource = manualInteraction,
                             shape = CircleShape,
                             color = MintAccent,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
+                                .pressScale(manualInteraction, pressedScale = 0.95f)
                                 .testTag("scanner_manual_button")
                         ) {
                             Row(

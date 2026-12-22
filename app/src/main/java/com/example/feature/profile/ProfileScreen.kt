@@ -1,9 +1,12 @@
 package com.example.feature.profile
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,8 +56,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +72,11 @@ import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.PulsingDotsIndicator
 import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.rememberReducedMotion
+import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.data.local.LocalAppSettings
 import com.example.domain.model.AppLanguage
@@ -119,6 +128,8 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberReducedMotion()
 
     var isSigningIn by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -179,7 +190,7 @@ fun ProfileScreen(
         ) {
             // 1. Identity & Backup Card with 3-Column Real Stats
             item {
-                FoodLensCard {
+                FoodLensCard(modifier = Modifier.staggeredEntrance(0)) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -274,10 +285,10 @@ fun ProfileScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (isSigningIn) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(16.dp),
-                                                strokeWidth = 2.dp,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            PulsingDotsIndicator(
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                dotSize = 5.dp,
+                                                spacing = 4.dp
                                             )
                                         } else {
                                             Text(
@@ -329,7 +340,10 @@ fun ProfileScreen(
 
             // 2. Allergy & Diet Alerts (Interactive Chips)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.staggeredEntrance(1),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -366,8 +380,28 @@ fun ProfileScreen(
                             ) {
                                 QuickAlertChips.forEach { (key, label) ->
                                     val selected = key in settings.dietaryPreferences.allergens
+                                    val chipInteraction = remember { MutableInteractionSource() }
+                                    val chipBg by animateColorAsState(
+                                        targetValue = if (selected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        },
+                                        animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                        label = "allergyBg_$key"
+                                    )
+                                    val chipFg by animateColorAsState(
+                                        targetValue = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                        label = "allergyFg_$key"
+                                    )
                                     Surface(
                                         onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             val nextAllergens = if (selected) {
                                                 settings.dietaryPreferences.allergens - key
                                             } else {
@@ -377,12 +411,10 @@ fun ProfileScreen(
                                                 settings.dietaryPreferences.copy(allergens = nextAllergens)
                                             )
                                         },
+                                        interactionSource = chipInteraction,
+                                        modifier = Modifier.pressScale(chipInteraction, pressedScale = 0.94f),
                                         shape = CircleShape,
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceVariant
-                                        },
+                                        color = chipBg,
                                         border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
                                     ) {
                                         Text(
@@ -390,11 +422,7 @@ fun ProfileScreen(
                                             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (selected) {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            }
+                                            color = chipFg
                                         )
                                     }
                                 }
@@ -406,7 +434,10 @@ fun ProfileScreen(
 
             // 3. App Settings (Appearance & Language)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.staggeredEntrance(2),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = "App preferences",
                         style = MaterialTheme.typography.labelSmall,
@@ -498,7 +529,10 @@ fun ProfileScreen(
 
             // 4. Help & Account Actions
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.staggeredEntrance(3),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = "About & privacy",
                         style = MaterialTheme.typography.labelSmall,
@@ -652,6 +686,8 @@ private fun <T> SegmentedOptionBar(
     onSelect: (T) -> Unit
 ) {
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberReducedMotion()
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -666,21 +702,39 @@ private fun <T> SegmentedOptionBar(
         ) {
             options.forEach { (value, label) ->
                 val isSelected = value == selected
+                val segInteraction = remember { MutableInteractionSource() }
+                val segBg by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                    label = "segBg_$label"
+                )
+                val segFg by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                    label = "segFg_$label"
+                )
                 Surface(
-                    onClick = { onSelect(value) },
+                    onClick = {
+                        if (!isSelected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(value)
+                        }
+                    },
+                    interactionSource = segInteraction,
                     shape = RoundedCornerShape(9.dp),
-                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    color = segBg,
                     border = if (isSelected) BorderStroke(0.5.dp, semantic.subtleBorder) else null,
                     modifier = Modifier
                         .weight(1f)
                         .height(40.dp)
+                        .pressScale(segInteraction, pressedScale = 0.95f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = segFg,
                             maxLines = 1
                         )
                     }

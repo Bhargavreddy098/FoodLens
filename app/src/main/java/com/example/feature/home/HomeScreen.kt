@@ -1,11 +1,21 @@
 package com.example.feature.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +60,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +69,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -73,6 +87,7 @@ import com.example.R
 import com.example.core.common.UiState
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.FoodLensScoreRing
 import com.example.core.designsystem.FoodLensWordmark
 import com.example.core.designsystem.GroupedDivider
@@ -82,9 +97,15 @@ import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.PulsingDotsIndicator
 import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.processingPlainLabel
+import com.example.core.designsystem.rememberReducedMotion
+import com.example.core.designsystem.rememberTogglePopScale
+import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
+import kotlinx.coroutines.delay
 import com.example.core.utilities.BarcodeValidator
 import com.example.domain.model.FavoriteItem
 import com.example.domain.model.FoodProduct
@@ -136,6 +157,8 @@ fun HomeScreen(
     var activeFilter by remember { mutableStateOf(HomeHistoryFilter.ALL) }
     val tipIndex = remember { Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % FriendlyFoodTips.size }
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberReducedMotion()
     val favBarcodes = remember(favoriteItems) { favoriteItems.map { it.barcode }.toSet() }
 
     val weekStats = remember(recentItems, cachedProducts) {
@@ -263,10 +286,14 @@ fun HomeScreen(
             ) {
                 // 1. Deep Forest Weekly Food Summary Card (Stitch Hero)
                 item {
+                    val heroInteraction = remember { MutableInteractionSource() }
                     Surface(
+                        onClick = onScanClick,
+                        interactionSource = heroInteraction,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClick = onScanClick)
+                            .staggeredEntrance(0)
+                            .pressScale(heroInteraction, pressedScale = 0.98f)
                             .testTag("home_scan_cta_button"),
                         shape = RoundedCornerShape(20.dp),
                         color = semantic.heroInk,
@@ -356,14 +383,29 @@ fun HomeScreen(
                                 ) {
                                     weekStats.dayBars.forEachIndexed { idx, frac ->
                                         val isToday = idx == ((Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7)
+                                        // Staggered baseline-rising bar animation inspired by GO Club snippets/082
+                                        var barGrown by remember(frac) { mutableStateOf(reducedMotion) }
+                                        LaunchedEffect(frac, reducedMotion) {
+                                            if (reducedMotion) {
+                                                barGrown = true
+                                            } else {
+                                                delay(120L + idx * 45L)
+                                                barGrown = true
+                                            }
+                                        }
+                                        val animatedBarFrac by animateFloatAsState(
+                                            targetValue = if (barGrown) frac else 0.08f,
+                                            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
+                                            label = "weekBar_$idx"
+                                        )
                                         Box(
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height((36 * frac).dp)
+                                                .height((36 * animatedBarFrac.coerceIn(0.08f, 1.08f)).dp)
                                                 .clip(RoundedCornerShape(6.dp))
                                                 .background(
                                                     when {
-                                                        isToday -> if (semantic.isDark) Color(0xFF6EE7B7) else Color(0xFF6EE7B7)
+                                                        isToday -> Color(0xFF6EE7B7)
                                                         frac > 0.16f -> MintAccent.copy(alpha = 0.78f)
                                                         else -> if (semantic.isDark) Color(0xFF222C27) else Color.White.copy(alpha = 0.16f)
                                                     }
@@ -397,7 +439,9 @@ fun HomeScreen(
                 // Quick shortcuts row: Discover, Saved, Type barcode
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(1),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         QuickShortcutChip(
@@ -425,7 +469,10 @@ fun HomeScreen(
 
                 // 2. Pill Search Field & Filter Chips
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        modifier = Modifier.staggeredEntrance(2),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = onSearchQueryChange,
@@ -476,14 +523,36 @@ fun HomeScreen(
                         ) {
                             HomeHistoryFilter.entries.forEach { filter ->
                                 val selected = activeFilter == filter
-                                Surface(
-                                    onClick = { activeFilter = filter },
-                                    shape = CircleShape,
-                                    color = if (selected) {
+                                val chipInteraction = remember { MutableInteractionSource() }
+                                val chipBg by animateColorAsState(
+                                    targetValue = if (selected) {
                                         MaterialTheme.colorScheme.primaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.surface
                                     },
+                                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                    label = "chipBg_${filter.name}"
+                                )
+                                val chipFg by animateColorAsState(
+                                    targetValue = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                    label = "chipFg_${filter.name}"
+                                )
+                                Surface(
+                                    onClick = {
+                                        if (activeFilter != filter) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            activeFilter = filter
+                                        }
+                                    },
+                                    interactionSource = chipInteraction,
+                                    modifier = Modifier.pressScale(chipInteraction, pressedScale = 0.94f),
+                                    shape = CircleShape,
+                                    color = chipBg,
                                     border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
                                 ) {
                                     Text(
@@ -491,11 +560,7 @@ fun HomeScreen(
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
+                                        color = chipFg
                                     )
                                 }
                             }
@@ -510,10 +575,14 @@ fun HomeScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(20.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                                PulsingDotsIndicator(
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    dotSize = 7.dp,
+                                    spacing = 6.dp
+                                )
                             }
                         }
                         is UiState.Error -> item {
@@ -699,7 +768,7 @@ fun HomeScreen(
                 } else {
                     val preview = filteredRecents.take(6)
                     item {
-                        GroupedListSection {
+                        GroupedListSection(modifier = Modifier.staggeredEntrance(3)) {
                             preview.forEachIndexed { idx, item ->
                                 val isFav = item.barcode in favBarcodes
                                 val cached = cachedProducts[item.barcode]
@@ -764,8 +833,10 @@ fun HomeScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
+                                    val heartPopScale = rememberTogglePopScale(isFav)
                                     IconButton(
                                         onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             val product = cached ?: FoodProduct(
                                                 barcode = item.barcode,
                                                 name = item.productName,
@@ -776,12 +847,30 @@ fun HomeScreen(
                                             onToggleFavorite(product, isFav)
                                         }
                                     ) {
-                                        Icon(
-                                            imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                                            contentDescription = if (isFav) "Remove from saved" else "Save food",
-                                            tint = if (isFav) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
+                                        AnimatedContent(
+                                            targetState = isFav,
+                                            transitionSpec = {
+                                                if (reducedMotion) {
+                                                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                                } else {
+                                                    (fadeIn(tween(150)) + scaleIn(initialScale = 0.7f)) togetherWith
+                                                        (fadeOut(tween(120)) + scaleOut(targetScale = 0.7f))
+                                                }
+                                            },
+                                            label = "favIconMorph_${item.barcode}"
+                                        ) { fav ->
+                                            Icon(
+                                                imageVector = if (fav) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                                                contentDescription = if (fav) "Remove from saved" else "Save food",
+                                                tint = if (fav) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .graphicsLayer {
+                                                        scaleX = heartPopScale
+                                                        scaleY = heartPopScale
+                                                    }
+                                            )
+                                        }
                                     }
                                 }
                                 if (idx < preview.lastIndex) {
@@ -797,6 +886,7 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .staggeredEntrance(4)
                             .clip(RoundedCornerShape(16.dp))
                             .background(semantic.amberContainer.copy(alpha = if (semantic.isDark) 0.55f else 0.7f))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -871,9 +961,15 @@ private fun QuickShortcutChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
-        onClick = onClick,
-        modifier = modifier,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        interactionSource = interactionSource,
+        modifier = modifier.pressScale(interactionSource, pressedScale = 0.94f),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder)

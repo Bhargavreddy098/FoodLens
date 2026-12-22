@@ -1,10 +1,19 @@
 package com.example.core.designsystem
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,11 +36,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -44,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.example.R
 import com.example.domain.model.NutriScoreGrade
+import kotlinx.coroutines.delay
 
 fun nutriScoreColor(grade: NutriScoreGrade): Color = when (grade) {
     NutriScoreGrade.A -> NutriScoreA
@@ -119,9 +134,13 @@ fun HeaderCircleButton(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurface
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = modifier.size(36.dp),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .size(36.dp)
+            .pressScale(interactionSource, pressedScale = 0.90f),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder)
@@ -143,12 +162,47 @@ fun ThemeToggleButton(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    HeaderCircleButton(
-        icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-        contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
-        onClick = onToggle,
-        modifier = modifier
+    val interactionSource = remember { MutableInteractionSource() }
+    val reducedMotion = rememberReducedMotion()
+    val rotation by animateFloatAsState(
+        targetValue = if (isDark) 180f else 0f,
+        animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.snappySpring(),
+        label = "themeIconRotate"
     )
+    Surface(
+        onClick = onToggle,
+        interactionSource = interactionSource,
+        modifier = modifier
+            .size(36.dp)
+            .pressScale(interactionSource, pressedScale = 0.90f),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = isDark,
+                transitionSpec = {
+                    if (reducedMotion) {
+                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    } else {
+                        (fadeIn(tween(180)) + scaleIn(initialScale = 0.72f)) togetherWith
+                            (fadeOut(tween(140)) + scaleOut(targetScale = 0.72f))
+                    }
+                },
+                label = "themeIconSwap"
+            ) { dark ->
+                Icon(
+                    imageVector = if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                    contentDescription = if (dark) "Switch to light mode" else "Switch to dark mode",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .graphicsLayer { rotationZ = if (dark) rotation - 180f else rotation }
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -193,6 +247,7 @@ fun NutriScoreScaleRow(
     grade: NutriScoreGrade,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = rememberReducedMotion()
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -207,12 +262,27 @@ fun NutriScoreScaleRow(
         ).forEach { item ->
             val isSelected = item == grade
             val color = nutriScoreColor(item)
+            val animatedWeight by animateFloatAsState(
+                targetValue = if (isSelected) 1.38f else 1f,
+                animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.snappySpring(),
+                label = "gradeWeight_${item.name}"
+            )
+            val animatedHeight by animateDpAsState(
+                targetValue = if (isSelected) 28.dp else 20.dp,
+                animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.snappySpring(),
+                label = "gradeHeight_${item.name}"
+            )
+            val animatedBg by animateColorAsState(
+                targetValue = if (isSelected) color else MaterialTheme.colorScheme.surfaceContainerHigh,
+                animationSpec = if (reducedMotion) tween(0) else tween(260),
+                label = "gradeBg_${item.name}"
+            )
             Surface(
                 modifier = Modifier
-                    .weight(if (isSelected) 1.35f else 1f)
-                    .height(if (isSelected) 28.dp else 20.dp),
+                    .weight(animatedWeight.coerceAtLeast(0.5f))
+                    .height(animatedHeight.coerceAtLeast(16.dp)),
                 shape = RoundedCornerShape(6.dp),
-                color = if (isSelected) color else MaterialTheme.colorScheme.surfaceContainerHigh
+                color = animatedBg
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -232,6 +302,7 @@ fun NovaStepGraphic(
     novaGroup: Int?,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = rememberReducedMotion()
     val activeColor = when (novaGroup) {
         1 -> NutriScoreA
         2 -> NutriScoreB
@@ -248,10 +319,24 @@ fun NovaStepGraphic(
     ) {
         listOf(12.dp, 16.dp, 22.dp, 28.dp).forEachIndexed { idx, barHeight ->
             val isActive = novaGroup == idx + 1
+            var grown by remember(novaGroup) { mutableStateOf(reducedMotion) }
+            LaunchedEffect(novaGroup, reducedMotion) {
+                if (reducedMotion) {
+                    grown = true
+                } else {
+                    delay(idx * 55L)
+                    grown = true
+                }
+            }
+            val heightScale by animateFloatAsState(
+                targetValue = if (grown) 1f else 0.25f,
+                animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.bouncyPopSpring(),
+                label = "novaStepScale_$idx"
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(barHeight)
+                    .height((barHeight.value * heightScale.coerceIn(0.2f, 1.1f)).dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(if (isActive) activeColor else MaterialTheme.colorScheme.surfaceContainerHigh)
             )

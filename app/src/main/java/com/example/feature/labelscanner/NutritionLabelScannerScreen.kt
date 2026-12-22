@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +65,9 @@ import com.example.R
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.PulsingDotsIndicator
+import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.core.utilities.NutritionLabelParser
 import com.example.domain.model.FoodProduct
@@ -259,11 +263,14 @@ fun NutritionLabelScannerScreen(
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
+                        val saveInteraction = remember { MutableInteractionSource() }
                         Button(
                             onClick = { handleSave() },
+                            interactionSource = saveInteraction,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
+                                .pressScale(saveInteraction, pressedScale = 0.96f)
                                 .testTag("label_save_confirm_button"),
                             shape = RoundedCornerShape(12.dp),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
@@ -288,6 +295,7 @@ fun NutritionLabelScannerScreen(
         ) {
             item {
                 FoodLensCard(
+                    modifier = Modifier.staggeredEntrance(0),
                     containerColor = semantic.mintContainer,
                     borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                 ) {
@@ -361,7 +369,11 @@ fun NutritionLabelScannerScreen(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            PulsingDotsIndicator(
+                                color = MaterialTheme.colorScheme.secondary,
+                                dotSize = 6.dp,
+                                spacing = 5.dp
+                            )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = "Reading nutrition box…",

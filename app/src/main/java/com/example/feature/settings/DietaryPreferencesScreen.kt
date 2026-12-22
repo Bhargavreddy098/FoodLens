@@ -1,6 +1,7 @@
 package com.example.feature.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +53,8 @@ import com.example.R
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.staggeredEntrance
 import com.example.domain.model.UserDietaryPreferences
 
 private val DietOptions = listOf(
@@ -87,6 +92,7 @@ fun DietaryPreferencesScreen(
     BackHandler(onBack = onBack)
 
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
     var dietary by remember { mutableStateOf(initialPrefs.dietaryPreferences) }
     var goals by remember { mutableStateOf(initialPrefs.nutritionGoals) }
     var allergens by remember { mutableStateOf(initialPrefs.allergens) }
@@ -127,8 +133,10 @@ fun DietaryPreferencesScreen(
                             .navigationBarsPadding()
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
+                        val saveInteraction = remember { MutableInteractionSource() }
                         Button(
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSave(
                                     UserDietaryPreferences(
                                         dietaryPreferences = dietary,
@@ -138,9 +146,11 @@ fun DietaryPreferencesScreen(
                                 )
                                 onBack()
                             },
+                            interactionSource = saveInteraction,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
+                                .pressScale(saveInteraction, pressedScale = 0.96f)
                                 .testTag("dietary_save_button"),
                             shape = RoundedCornerShape(12.dp),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
@@ -231,7 +241,11 @@ private fun PreferenceChipGroup(
     isAlertTone: Boolean = false
 ) {
     val semantic = LocalFoodLensColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val haptic = LocalHapticFeedback.current
+    Column(
+        modifier = Modifier.staggeredEntrance(1),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         EyebrowLabel(
             text = label,
             modifier = Modifier.padding(start = 4.dp)
@@ -249,9 +263,15 @@ private fun PreferenceChipGroup(
                     val selectedContainer = if (isAlertTone) semantic.negativeContainer else semantic.mintContainer
                     val selectedContent = if (isAlertTone) semantic.negative else MaterialTheme.colorScheme.primary
                     val selectedBorder = if (isAlertTone) semantic.negative.copy(alpha = 0.35f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    val chipInteraction = remember { MutableInteractionSource() }
                     FilterChip(
                         selected = isSelected,
-                        onClick = { onToggle(key) },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggle(key)
+                        },
+                        interactionSource = chipInteraction,
+                        modifier = Modifier.pressScale(chipInteraction, pressedScale = 0.94f),
                         label = {
                             Text(
                                 text = title,

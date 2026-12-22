@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +41,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,7 +53,10 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.model.NutriScoreGrade
 import com.example.domain.model.NutrientFacts
 import com.example.domain.model.NutrientLevel
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 @Composable
 fun foodLensScoreColor(score: Int?): Color {
@@ -75,21 +82,50 @@ fun FoodLensScoreRing(
     trackColorOverride: Color? = null,
     valueColorOverride: Color? = null,
     captionColorOverride: Color? = null,
-    captionText: String = "score"
+    captionText: String = "score",
+    tapToReplay: Boolean = true
 ) {
-    var started by remember(score) { mutableStateOf(false) }
-    LaunchedEffect(score) { started = true }
+    val reducedMotion = rememberReducedMotion()
+    var replayKey by remember { mutableIntStateOf(0) }
+    var started by remember(score, replayKey) { mutableStateOf(reducedMotion) }
+    LaunchedEffect(score, replayKey, reducedMotion) {
+        if (reducedMotion) {
+            started = true
+        } else if (replayKey > 0) {
+            started = false
+            delay(32L)
+            started = true
+        } else {
+            started = true
+        }
+    }
 
     val targetFraction = if (score != null && started) (score.coerceIn(0, 100) / 100f) else 0f
+    val animSpecFloat = if (reducedMotion) {
+        tween<Float>(0)
+    } else {
+        tween(durationMillis = 760, easing = FoodLensMotion.StandardOutEasing)
+    }
+    val animSpecInt = if (reducedMotion) {
+        tween<Int>(0)
+    } else {
+        tween(durationMillis = 760, easing = FoodLensMotion.StandardOutEasing)
+    }
+
     val animatedFraction by animateFloatAsState(
         targetValue = targetFraction,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        animationSpec = animSpecFloat,
         label = "scoreRingSweep"
     )
     val animatedNumber by animateIntAsState(
         targetValue = if (score != null && started) score.coerceIn(0, 100) else 0,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        animationSpec = animSpecInt,
         label = "scoreRingNumber"
+    )
+    val popScale by animateFloatAsState(
+        targetValue = if (started) 1f else 0.90f,
+        animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
+        label = "scoreRingPop"
     )
 
     val accent = ringColor ?: foodLensScoreColor(score)
@@ -97,10 +133,25 @@ fun FoodLensScoreRing(
     val valueColor = valueColorOverride ?: if (score != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     val captionColor = captionColorOverride ?: MaterialTheme.colorScheme.onSurfaceVariant
     val desc = if (score != null) "Health score $score out of 100, $label" else "Health score unavailable"
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier = modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = popScale
+                scaleY = popScale
+            }
+            .then(
+                if (tapToReplay && score != null && !reducedMotion) {
+                    Modifier
+                        .pressScale(interactionSource, pressedScale = 0.93f)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null
+                        ) { replayKey++ }
+                } else Modifier
+            )
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center
     ) {
@@ -109,6 +160,8 @@ fun FoodLensScoreRing(
             val inset = strokePx / 2f
             val arcSize = Size(this.size.width - strokePx, this.size.height - strokePx)
             val topLeft = Offset(inset, inset)
+            val radius = arcSize.width / 2f
+            val center = Offset(this.size.width / 2f, this.size.height / 2f)
 
             drawArc(
                 color = trackColor,
@@ -121,14 +174,39 @@ fun FoodLensScoreRing(
             )
 
             if (score != null && animatedFraction > 0f) {
+                val sweep = 360f * animatedFraction
+                // Soft outer glow halo inspired by Alma snippets/056
+                drawArc(
+                    color = accent.copy(alpha = 0.16f),
+                    startAngle = -90f,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx * 1.9f, cap = StrokeCap.Round)
+                )
                 drawArc(
                     color = accent,
                     startAngle = -90f,
-                    sweepAngle = 360f * animatedFraction,
+                    sweepAngle = sweep,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                )
+                // Luminous leading-tip indicator knob riding the sweep edge
+                val angleRad = Math.toRadians((-90f + sweep).toDouble())
+                val tipX = center.x + radius * cos(angleRad).toFloat()
+                val tipY = center.y + radius * sin(angleRad).toFloat()
+                drawCircle(
+                    color = accent.copy(alpha = 0.28f),
+                    radius = strokePx * 0.92f,
+                    center = Offset(tipX, tipY)
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = strokePx * 0.44f,
+                    center = Offset(tipX, tipY)
                 )
             }
         }
@@ -200,42 +278,57 @@ fun MacroStackedBar(
     val total = fatCal + carbsCal + proteinCal
     if (total <= 0.1) return
 
+    val reducedMotion = rememberReducedMotion()
+    var revealed by remember(total) { mutableStateOf(reducedMotion) }
+    LaunchedEffect(total, reducedMotion) { revealed = true }
+    val fillScale by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0f,
+        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 680, easing = FoodLensMotion.StandardOutEasing),
+        label = "macroStackedReveal"
+    )
+
     val fatPct = ((fatCal / total) * 100.0).roundToInt()
     val carbsPct = ((carbsCal / total) * 100.0).roundToInt()
     val proteinPct = (100 - fatPct - carbsPct).coerceAtLeast(0)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(10.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
-            if (fatCal > 0.1) {
-                Box(
-                    modifier = Modifier
-                        .weight(fatCal.toFloat())
-                        .height(10.dp)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            }
-            if (carbsCal > 0.1) {
-                Box(
-                    modifier = Modifier
-                        .weight(carbsCal.toFloat())
-                        .height(10.dp)
-                        .background(MaterialTheme.colorScheme.secondary)
-                )
-            }
-            if (proteinCal > 0.1) {
-                Box(
-                    modifier = Modifier
-                        .weight(proteinCal.toFloat())
-                        .height(10.dp)
-                        .background(NutriScoreB)
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(fillScale.coerceIn(0f, 1f))
+                    .height(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                if (fatCal > 0.1) {
+                    Box(
+                        modifier = Modifier
+                            .weight(fatCal.toFloat())
+                            .height(10.dp)
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                }
+                if (carbsCal > 0.1) {
+                    Box(
+                        modifier = Modifier
+                            .weight(carbsCal.toFloat())
+                            .height(10.dp)
+                            .background(MaterialTheme.colorScheme.secondary)
+                    )
+                }
+                if (proteinCal > 0.1) {
+                    Box(
+                        modifier = Modifier
+                            .weight(proteinCal.toFloat())
+                            .height(10.dp)
+                            .background(NutriScoreB)
+                    )
+                }
             }
         }
         Row(

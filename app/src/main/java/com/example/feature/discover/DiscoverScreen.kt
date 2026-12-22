@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +72,8 @@ import com.example.core.designsystem.TagGreenBg
 import com.example.core.designsystem.TagPurpleBg
 import com.example.core.designsystem.ThemeToggleButton
 import com.example.core.designsystem.nutriScoreColor
+import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.FoodProduct
 import com.example.domain.model.NutriScoreGrade
@@ -203,11 +208,15 @@ fun DiscoverScreen(
         ) {
             // 1. Deep Forest Kitchen Check Hero Card
             item {
+                val haptic = LocalHapticFeedback.current
+                val startInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = semantic.heroInk,
                     border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .staggeredEntrance(0)
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
@@ -240,7 +249,12 @@ fun DiscoverScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Surface(
-                                onClick = onScanClick,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onScanClick()
+                                },
+                                interactionSource = startInteraction,
+                                modifier = Modifier.pressScale(startInteraction, pressedScale = 0.94f),
                                 shape = CircleShape,
                                 color = MintAccent
                             ) {
@@ -279,7 +293,10 @@ fun DiscoverScreen(
 
             // 2. Top-Rated Picks Strip (from user's real scans)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.staggeredEntrance(1),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -317,12 +334,16 @@ fun DiscoverScreen(
                     } else {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(topPicks, key = { it.first.barcode }) { (item, product, score) ->
+                                val pickInteraction = remember { MutableInteractionSource() }
                                 Surface(
                                     onClick = { onProductClick(item.barcode) },
+                                    interactionSource = pickInteraction,
                                     shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(0.5.dp, semantic.subtleBorder),
-                                    modifier = Modifier.width(142.dp)
+                                    modifier = Modifier
+                                        .width(142.dp)
+                                        .pressScale(pickInteraction, pressedScale = 0.95f)
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(8.dp),
@@ -381,7 +402,10 @@ fun DiscoverScreen(
 
             // 3. Colorful Collections 2x2 Grid
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.staggeredEntrance(2),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         text = "Collections",
                         style = MaterialTheme.typography.titleLarge,
@@ -438,7 +462,10 @@ fun DiscoverScreen(
 
             // 4. Handpicked Lists (Grouped Inset Card)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.staggeredEntrance(3),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         text = "Quick lists",
                         style = MaterialTheme.typography.titleLarge,
@@ -479,9 +506,15 @@ private fun ColorfulCollectionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+    val cardInteraction = remember { MutableInteractionSource() }
     Surface(
-        onClick = onClick,
-        modifier = modifier,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        interactionSource = cardInteraction,
+        modifier = modifier.pressScale(cardInteraction, pressedScale = 0.95f),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder)

@@ -25,6 +25,7 @@ import com.example.R
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.staggeredEntrance
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,7 +100,7 @@ fun AboutInfoScreen(
                 )
             }
             item {
-                GroupedListSection {
+                GroupedListSection(modifier = Modifier.staggeredEntrance(0)) {
                     sections.forEachIndexed { index, (heading, body) ->
                         Column(
                             modifier = Modifier.padding(16.dp),

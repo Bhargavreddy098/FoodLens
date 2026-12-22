@@ -1,9 +1,13 @@
 package com.example.feature.comparison
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,10 +44,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
@@ -53,7 +61,10 @@ import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.NutriScoreC
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.processingPlainLabel
+import com.example.core.designsystem.rememberReducedMotion
+import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.ComparisonMetric
 import com.example.domain.model.FoodProduct
@@ -86,6 +97,8 @@ fun ComparisonScreen(
 ) {
     BackHandler(onBack = onBack)
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberReducedMotion()
     var activeTab by remember { mutableStateOf(CompareFilterTab.ALL) }
     var replaceLeftNext by remember { mutableStateOf(false) }
 
@@ -161,7 +174,9 @@ fun ComparisonScreen(
                 // 1. Side-by-Side Product Cards
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(0),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CompareProductCard(
@@ -186,17 +201,42 @@ fun ComparisonScreen(
                 // 2. Filter Tabs + Dual Horizontal Mirror Bar Charts
                 if (result != null && left != null && right != null) {
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.staggeredEntrance(1),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             CompareFilterTab.entries.forEach { tab ->
                                 val selected = activeTab == tab
-                                Surface(
-                                    onClick = { activeTab = tab },
-                                    shape = CircleShape,
-                                    color = if (selected) {
+                                val tabInteraction = remember { MutableInteractionSource() }
+                                val tabBg by animateColorAsState(
+                                    targetValue = if (selected) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
                                         MaterialTheme.colorScheme.surface
                                     },
+                                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                    label = "cmpTabBg_${tab.name}"
+                                )
+                                val tabFg by animateColorAsState(
+                                    targetValue = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                                    label = "cmpTabFg_${tab.name}"
+                                )
+                                Surface(
+                                    onClick = {
+                                        if (activeTab != tab) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            activeTab = tab
+                                        }
+                                    },
+                                    interactionSource = tabInteraction,
+                                    modifier = Modifier.pressScale(tabInteraction, pressedScale = 0.94f),
+                                    shape = CircleShape,
+                                    color = tabBg,
                                     border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
                                 ) {
                                     Text(
@@ -204,11 +244,7 @@ fun ComparisonScreen(
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.onPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
+                                        color = tabFg
                                     )
                                 }
                             }
@@ -226,7 +262,7 @@ fun ComparisonScreen(
                     }
 
                     item {
-                        FoodLensCard {
+                        FoodLensCard(modifier = Modifier.staggeredEntrance(2)) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -279,7 +315,9 @@ fun ComparisonScreen(
                             shape = RoundedCornerShape(20.dp),
                             color = semantic.heroInk,
                             border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .staggeredEntrance(3)
                         ) {
                             Row(
                                 modifier = Modifier.padding(16.dp),
@@ -376,7 +414,7 @@ fun ComparisonScreen(
 
                 if (recentItems.isEmpty()) {
                     item {
-                        FoodLensCard {
+                        FoodLensCard(modifier = Modifier.staggeredEntrance(2)) {
                             Text(
                                 text = "Scan two foods to see which one has less sugar, more protein, and fewer extras.",
                                 modifier = Modifier.padding(16.dp),
@@ -442,10 +480,12 @@ private fun CompareProductCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val slotInteraction = remember { MutableInteractionSource() }
     val semantic = LocalFoodLensColors.current
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        interactionSource = slotInteraction,
+        modifier = modifier.pressScale(slotInteraction, pressedScale = 0.96f),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
@@ -615,6 +655,19 @@ private fun MirrorBarRow(
                 color = if (rightWins) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        val reducedMotion = rememberReducedMotion()
+        var barsGrown by remember(leftFrac, rightFrac) { mutableStateOf(reducedMotion) }
+        LaunchedEffect(leftFrac, rightFrac, reducedMotion) { barsGrown = true }
+        val animLeft by animateFloatAsState(
+            targetValue = if (barsGrown) leftFrac else 0f,
+            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
+            label = "cmpLeft_${metric.label}"
+        )
+        val animRight by animateFloatAsState(
+            targetValue = if (barsGrown) rightFrac else 0f,
+            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
+            label = "cmpRight_${metric.label}"
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -629,10 +682,10 @@ private fun MirrorBarRow(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                if (leftFrac > 0f) {
+                if (leftFrac > 0f && animLeft > 0f) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(leftFrac.coerceAtLeast(0.05f))
+                            .fillMaxWidth(animLeft.coerceIn(0.05f, 1f))
                             .height(8.dp)
                             .clip(RoundedCornerShape(topStart = 99.dp, bottomStart = 99.dp))
                             .background(leftColor)
@@ -647,10 +700,10 @@ private fun MirrorBarRow(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (rightFrac > 0f) {
+                if (rightFrac > 0f && animRight > 0f) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(rightFrac.coerceAtLeast(0.05f))
+                            .fillMaxWidth(animRight.coerceIn(0.05f, 1f))
                             .height(8.dp)
                             .clip(RoundedCornerShape(topEnd = 99.dp, bottomEnd = 99.dp))
                             .background(rightColor)

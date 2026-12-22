@@ -52,7 +52,9 @@ import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.PulsingDotsIndicator
 import com.example.core.designsystem.QualityScorePill
+import com.example.core.designsystem.staggeredEntrance
 import com.example.domain.model.AlternativeSuggestion
 import com.example.domain.nutrition.NutritionAnalysisEngine
 
@@ -97,8 +99,12 @@ fun AlternativesScreen(
             when (state) {
                 is UiState.Loading, UiState.Idle -> {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 2.5.dp)
-                        Spacer(modifier = Modifier.height(12.dp))
+                        PulsingDotsIndicator(
+                            color = MaterialTheme.colorScheme.secondary,
+                            dotSize = 9.dp,
+                            spacing = 7.dp
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
                         Text(
                             text = "Looking for better swaps…",
                             style = MaterialTheme.typography.bodySmall,
@@ -165,7 +171,7 @@ fun AlternativesScreen(
                                 }
                             }
                             item {
-                                GroupedListSection {
+                                GroupedListSection(modifier = Modifier.staggeredEntrance(1)) {
                                     state.data.forEachIndexed { idx, suggestion ->
                                         val score = remember(suggestion.product) {
                                             NutritionAnalysisEngine.computeFoodLensScore(suggestion.product).score

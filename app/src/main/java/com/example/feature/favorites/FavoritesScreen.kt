@@ -37,6 +37,7 @@ import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.FavoriteItem
 import com.example.domain.model.FoodProduct
@@ -74,7 +75,9 @@ fun FavoritesScreen(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(28.dp)
+                    modifier = Modifier
+                        .padding(28.dp)
+                        .staggeredEntrance(0)
                 ) {
                     Box(
                         modifier = Modifier
@@ -103,7 +106,7 @@ fun FavoritesScreen(
                 contentPadding = PaddingValues(vertical = 6.dp)
             ) {
                 item {
-                    GroupedListSection {
+                    GroupedListSection(modifier = Modifier.staggeredEntrance(0)) {
                         items.forEachIndexed { idx, item ->
                             Row(
                                 modifier = Modifier

@@ -1,9 +1,13 @@
 package com.example.feature.history
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
@@ -68,6 +76,9 @@ import com.example.core.designsystem.TagGreenBg
 import com.example.core.designsystem.TagGreenFg
 import com.example.core.designsystem.ThemeToggleButton
 import com.example.core.designsystem.nutriScoreColor
+import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.rememberReducedMotion
+import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.FoodProduct
 import com.example.domain.model.NutriScoreGrade
@@ -112,6 +123,8 @@ fun HistoryScreen(
     var showSortSheet by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberReducedMotion()
 
     val enriched = remember(items, cachedProducts, preferences) {
         items.map { item ->
@@ -210,8 +223,14 @@ fun HistoryScreen(
                                 onClick = { showClearConfirm = true }
                             )
                         }
+                        val sortInteraction = remember { MutableInteractionSource() }
                         Surface(
-                            onClick = { showSortSheet = true },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showSortSheet = true
+                            },
+                            interactionSource = sortInteraction,
+                            modifier = Modifier.pressScale(sortInteraction, pressedScale = 0.93f),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(0.5.dp, semantic.subtleBorder)
@@ -284,14 +303,36 @@ fun HistoryScreen(
                 ) {
                     DirectoryChip.entries.forEach { chip ->
                         val selected = activeChip == chip
-                        Surface(
-                            onClick = { activeChip = chip },
-                            shape = CircleShape,
-                            color = if (selected) {
+                        val chipInteraction = remember { MutableInteractionSource() }
+                        val chipBg by animateColorAsState(
+                            targetValue = if (selected) {
                                 MaterialTheme.colorScheme.secondaryContainer
                             } else {
                                 MaterialTheme.colorScheme.surface
                             },
+                            animationSpec = if (reducedMotion) tween(0) else tween(200),
+                            label = "histChipBg_${chip.name}"
+                        )
+                        val chipFg by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = if (reducedMotion) tween(0) else tween(200),
+                            label = "histChipFg_${chip.name}"
+                        )
+                        Surface(
+                            onClick = {
+                                if (activeChip != chip) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    activeChip = chip
+                                }
+                            },
+                            interactionSource = chipInteraction,
+                            modifier = Modifier.pressScale(chipInteraction, pressedScale = 0.94f),
+                            shape = CircleShape,
+                            color = chipBg,
                             border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
                         ) {
                             Text(
@@ -299,11 +340,7 @@ fun HistoryScreen(
                                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                color = chipFg
                             )
                         }
                     }
@@ -409,7 +446,7 @@ fun HistoryScreen(
                 }
             } else {
                 item {
-                    GroupedListSection {
+                    GroupedListSection(modifier = Modifier.staggeredEntrance(1)) {
                         filtered.forEachIndexed { idx, row ->
                             val item = row.item
                             val product = row.product
@@ -489,6 +526,13 @@ fun HistoryScreen(
                                         NutriScoreBadge(item.nutriScoreGrade, compact = true)
                                     }
                                     row.score?.let { sc ->
+                                        var barShown by remember(sc) { mutableStateOf(reducedMotion) }
+                                        LaunchedEffect(sc, reducedMotion) { barShown = true }
+                                        val animatedFill by animateFloatAsState(
+                                            targetValue = if (barShown) (sc / 100f).coerceIn(0.05f, 1f) else 0.05f,
+                                            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
+                                            label = "histScoreBar_${item.barcode}"
+                                        )
                                         Box(
                                             modifier = Modifier
                                                 .width(52.dp)
@@ -498,7 +542,7 @@ fun HistoryScreen(
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .fillMaxWidth((sc / 100f).coerceIn(0.05f, 1f))
+                                                    .fillMaxWidth(animatedFill.coerceIn(0.05f, 1f))
                                                     .height(5.dp)
                                                     .clip(CircleShape)
                                                     .background(gradeColor)

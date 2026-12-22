@@ -1,0 +1,222 @@
+package com.example.core.designsystem
+
+import android.provider.Settings
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+
+/**
+ * Shared motion tokens adapted from open-ui interaction guides
+ * (Alma snippets/056, GO Club snippets/082 & shots/1563, Bevel shots/0016 & snippets/040)
+ * tailored to FoodLens's calm, tactile HealthTech aesthetic.
+ */
+object FoodLensMotion {
+    val StandardOutEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    val CrispEaseInOut = FastOutSlowInEasing
+
+    fun <T> snappySpring() = spring<T>(
+        dampingRatio = 0.72f,
+        stiffness = 460f
+    )
+
+    fun <T> gentleSpring() = spring<T>(
+        dampingRatio = 0.80f,
+        stiffness = 280f
+    )
+
+    fun <T> bouncyPopSpring() = spring<T>(
+        dampingRatio = 0.56f,
+        stiffness = Spring.StiffnessMedium
+    )
+}
+
+/**
+ * Reads system animator duration scale so users who disable animations
+ * receive instant settled states (accessibility reduced-motion support).
+ */
+@Composable
+fun rememberReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            val scale = Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            )
+            scale == 0f
+        }.getOrDefault(false)
+    }
+}
+
+/**
+ * Tactile spring press dip bound to an existing InteractionSource so it never
+ * steals click or scroll gestures (inspired by Alma snippets/033 & Bevel snippets/040).
+ */
+fun Modifier.pressScale(
+    interactionSource: InteractionSource,
+    pressedScale: Float = 0.965f
+): Modifier = composed {
+    val reducedMotion = rememberReducedMotion()
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reducedMotion) pressedScale else 1f,
+        animationSpec = FoodLensMotion.snappySpring(),
+        label = "pressScale"
+    )
+    graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/**
+ * Staggered fade + slide-up card arrival (inspired by Bevel shots/0016 & Alma shots/1671).
+ * Content remains reachable even before motion finishes and snaps instantly under reduced motion.
+ */
+fun Modifier.staggeredEntrance(
+    index: Int,
+    delayStepMs: Int = 55,
+    offsetYDp: Float = 16f
+): Modifier = composed {
+    val reducedMotion = rememberReducedMotion()
+    var visible by remember { mutableStateOf(reducedMotion) }
+
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) {
+            visible = true
+        } else {
+            delay((index.coerceAtLeast(0) * delayStepMs).toLong())
+            visible = true
+        }
+    }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 360, easing = FoodLensMotion.StandardOutEasing),
+        label = "entranceAlpha"
+    )
+    val offsetY by animateFloatAsState(
+        targetValue = if (visible) 0f else offsetYDp,
+        animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
+        label = "entranceOffsetY"
+    )
+
+    graphicsLayer {
+        this.alpha = alpha
+        translationY = offsetY * density
+    }
+}
+
+/**
+ * Synchronized pulsing dots indicator (inspired by GO Club shots/1563 AI processing dots)
+ * used during Gemini explanation generation and product lookups.
+ */
+@Composable
+fun PulsingDotsIndicator(
+    color: Color = MintAccent,
+    dotSize: Dp = 6.dp,
+    spacing: Dp = 5.dp,
+    dotCount: Int = 3,
+    modifier: Modifier = Modifier
+) {
+    val reducedMotion = rememberReducedMotion()
+    val transition = rememberInfiniteTransition(label = "pulsingDots")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "dotPhase"
+    )
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(dotCount) { index ->
+            val offset = index.toFloat() / dotCount.toFloat()
+            val wave = if (reducedMotion) {
+                0.75f
+            } else {
+                val dist = ((phase - offset) + 1f) % 1f
+                val pulse = kotlin.math.sin(dist * Math.PI * 2.0).toFloat()
+                ((pulse + 1f) * 0.5f)
+            }
+            val dotScale = 0.68f + wave * 0.42f
+            val dotAlpha = 0.35f + wave * 0.65f
+            Box(
+                modifier = Modifier
+                    .size(dotSize)
+                    .graphicsLayer {
+                        scaleX = dotScale
+                        scaleY = dotScale
+                        alpha = dotAlpha
+                    }
+                    .clip(CircleShape)
+                    .background(color)
+            )
+        }
+    }
+}
+
+/**
+ * Subtle pop animation triggered whenever [active] changes after initial composition
+ * (e.g., favorite heart or bookmark toggle).
+ */
+@Composable
+fun rememberTogglePopScale(active: Boolean): Float {
+    val reducedMotion = rememberReducedMotion()
+    var initialized by remember { mutableStateOf(false) }
+    var pulse by remember { mutableStateOf(false) }
+    LaunchedEffect(active) {
+        if (!initialized) {
+            initialized = true
+        } else if (!reducedMotion) {
+            pulse = true
+            delay(110)
+            pulse = false
+        }
+    }
+    val burst by animateFloatAsState(
+        targetValue = if (pulse && !reducedMotion) 1.24f else 1f,
+        animationSpec = FoodLensMotion.bouncyPopSpring(),
+        label = "togglePopBurst"
+    )
+    return burst
+}
