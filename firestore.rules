@@ -1,0 +1,263 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidStringList(data, key, maxItems) {
+      return data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || data[key][0] is string);
+    }
+
+    function isValidOptionalStringList(data, key, maxItems) {
+      return !(key in data) || isValidStringList(data, key, maxItems);
+    }
+
+    function isValidGrade(grade) {
+      return grade in ['A', 'B', 'C', 'D', 'E', 'UNKNOWN'];
+    }
+
+    function isValidBarcode(barcode) {
+      return barcode is string && barcode.size() >= 4 && barcode.size() <= 32 && barcode.matches('^[0-9]+$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() <= 100 &&
+        data.preferredLanguage is string && data.preferredLanguage in ['en', 'hi', 'te'] &&
+        isValidOptionalString(data, 'country', 64) &&
+        data.theme is string && data.theme in ['system', 'light', 'dark'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDietaryPreferences(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidStringList(data, 'dietaryPreferences', 20) &&
+        isValidStringList(data, 'allergens', 30) &&
+        isValidStringList(data, 'nutritionGoals', 20) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidScanHistoryEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidBarcode(data.barcode) &&
+        data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200 &&
+        isValidOptionalString(data, 'brand', 120) &&
+        isValidOptionalString(data, 'imageUrl', 1000) &&
+        (!('nutritionGrade' in data) || isValidGrade(data.nutritionGrade)) &&
+        isValidOptionalStringList(data, 'categories', 15) &&
+        data.dataSource is string && data.dataSource.size() >= 1 && data.dataSource.size() <= 60 &&
+        isValidTimestamp(data.scannedAt);
+    }
+
+    function isValidFavoriteProduct(data, userId, barcodeId) {
+      return data.userId is string && data.userId == userId &&
+        isValidBarcode(data.barcode) && data.barcode == barcodeId &&
+        data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200 &&
+        isValidOptionalString(data, 'brand', 120) &&
+        isValidOptionalString(data, 'imageUrl', 1000) &&
+        (!('nutritionGrade' in data) || isValidGrade(data.nutritionGrade)) &&
+        isValidTimestamp(data.addedAt);
+    }
+
+    function isValidCustomProduct(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidBarcode(data.barcode) &&
+        data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200 &&
+        isValidOptionalString(data, 'brand', 120) &&
+        isValidOptionalString(data, 'ingredients', 4000) &&
+        isValidOptionalString(data, 'servingSize', 80) &&
+        isValidOptionalNumber(data, 'energyKcal100g', 0, 1500) &&
+        isValidOptionalNumber(data, 'fat100g', 0, 100) &&
+        isValidOptionalNumber(data, 'saturatedFat100g', 0, 100) &&
+        isValidOptionalNumber(data, 'carbohydrates100g', 0, 100) &&
+        isValidOptionalNumber(data, 'sugars100g', 0, 100) &&
+        isValidOptionalNumber(data, 'addedSugars100g', 0, 100) &&
+        isValidOptionalNumber(data, 'fiber100g', 0, 100) &&
+        isValidOptionalNumber(data, 'protein100g', 0, 100) &&
+        isValidOptionalNumber(data, 'sodiumMg100g', 0, 40000) &&
+        isValidOptionalNumber(data, 'salt100g', 0, 100) &&
+        data.source is string && data.source == 'USER_OCR' &&
+        data.userConfirmed is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProductReport(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        isValidBarcode(data.barcode) &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 1000 &&
+        data.status is string && data.status == 'OPEN' &&
+        isValidTimestamp(data.submittedAt);
+    }
+
+    // --- /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'theme', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'preferredLanguage', 'country', 'theme', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'country', 'theme', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- /users/{userId}/preferences/{prefId} ---
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          prefId == 'dietary' &&
+          incoming().keys().hasAll(['userId', 'dietaryPreferences', 'allergens', 'nutritionGoals', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dietaryPreferences', 'allergens', 'nutritionGoals', 'updatedAt']) &&
+          isValidDietaryPreferences(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          prefId == 'dietary' &&
+          isValidDietaryPreferences(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dietaryPreferences', 'allergens', 'nutritionGoals', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(prefId);
+      }
+
+      // --- /users/{userId}/scanHistory/{scanId} ---
+      match /scanHistory/{scanId} {
+        allow get: if isOwner(userId) && isValidId(scanId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(scanId) &&
+          incoming().keys().hasAll(['userId', 'barcode', 'productName', 'dataSource', 'scannedAt']) &&
+          incoming().keys().hasOnly(['userId', 'barcode', 'productName', 'brand', 'imageUrl', 'nutritionGrade', 'categories', 'dataSource', 'scannedAt']) &&
+          isValidScanHistoryEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(scanId) &&
+          isValidScanHistoryEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().barcode == existing().barcode &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['productName', 'brand', 'imageUrl', 'nutritionGrade', 'categories', 'dataSource', 'scannedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(scanId);
+      }
+
+      // --- /users/{userId}/favorites/{barcode} ---
+      match /favorites/{barcode} {
+        allow get: if isOwner(userId) && isValidBarcode(barcode);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidBarcode(barcode) &&
+          incoming().keys().hasAll(['userId', 'barcode', 'productName', 'addedAt']) &&
+          incoming().keys().hasOnly(['userId', 'barcode', 'productName', 'brand', 'imageUrl', 'nutritionGrade', 'addedAt']) &&
+          isValidFavoriteProduct(incoming(), userId, barcode);
+
+        allow update: if isOwner(userId) &&
+          isValidBarcode(barcode) &&
+          isValidFavoriteProduct(incoming(), userId, barcode) &&
+          incoming().userId == existing().userId &&
+          incoming().barcode == existing().barcode &&
+          incoming().addedAt == existing().addedAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['productName', 'brand', 'imageUrl', 'nutritionGrade']);
+
+        allow delete: if isOwner(userId) && isValidBarcode(barcode);
+      }
+
+      // --- /users/{userId}/customProducts/{productId} ---
+      match /customProducts/{productId} {
+        allow get: if isOwner(userId) && isValidId(productId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(productId) &&
+          incoming().keys().hasAll(['userId', 'barcode', 'productName', 'source', 'userConfirmed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'barcode', 'productName', 'brand', 'ingredients', 'servingSize',
+            'energyKcal100g', 'fat100g', 'saturatedFat100g', 'carbohydrates100g',
+            'sugars100g', 'addedSugars100g', 'fiber100g', 'protein100g',
+            'sodiumMg100g', 'salt100g', 'source', 'userConfirmed', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidCustomProduct(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(productId) &&
+          isValidCustomProduct(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().source == existing().source &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'barcode', 'productName', 'brand', 'ingredients', 'servingSize',
+            'energyKcal100g', 'fat100g', 'saturatedFat100g', 'carbohydrates100g',
+            'sugars100g', 'addedSugars100g', 'fiber100g', 'protein100g',
+            'sodiumMg100g', 'salt100g', 'userConfirmed', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(productId);
+      }
+    }
+
+    // --- /productReports/{reportId} ---
+    match /productReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(reportId) &&
+        incoming().keys().hasAll(['userId', 'barcode', 'reason', 'status', 'submittedAt']) &&
+        incoming().keys().hasOnly(['userId', 'barcode', 'reason', 'status', 'submittedAt']) &&
+        isValidProductReport(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}

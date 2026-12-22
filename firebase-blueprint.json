@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile for FoodLens preferences and metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "displayName": { "type": "string", "description": "User display name (0-100 chars)." },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "te"], "description": "ISO language code." },
+        "country": { "type": "string", "description": "Optional country or region code." },
+        "theme": { "type": "string", "enum": ["system", "light", "dark"], "description": "Preferred UI theme." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "theme", "createdAt", "updatedAt"]
+    },
+    "DietaryPreferences": {
+      "title": "DietaryPreferences",
+      "description": "Optional user dietary preferences, allergies, and nutrition goals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "dietaryPreferences": { "type": "array", "description": "Selected dietary tags (max 20)." },
+        "allergens": { "type": "array", "description": "User-selected allergens to highlight (max 30)." },
+        "nutritionGoals": { "type": "array", "description": "Optional nutrition goals (max 20)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "dietaryPreferences", "allergens", "nutritionGoals", "updatedAt"]
+    },
+    "ScanHistoryEntry": {
+      "title": "ScanHistoryEntry",
+      "description": "A chronological record of a barcode scanned by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "barcode": { "type": "string", "description": "Barcode string preserving leading zeros." },
+        "productName": { "type": "string", "description": "Product name from verified source." },
+        "brand": { "type": "string", "description": "Optional brand name." },
+        "imageUrl": { "type": "string", "description": "Optional product image URL." },
+        "nutritionGrade": { "type": "string", "enum": ["A", "B", "C", "D", "E", "UNKNOWN"], "description": "Published Nutri-Score grade or UNKNOWN." },
+        "categories": { "type": "array", "description": "Optional category tags (max 15)." },
+        "dataSource": { "type": "string", "description": "Source identifier such as open_food_facts or user_ocr." },
+        "scannedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when scanned." }
+      },
+      "required": ["userId", "barcode", "productName", "dataSource", "scannedAt"]
+    },
+    "FavoriteProduct": {
+      "title": "FavoriteProduct",
+      "description": "A product bookmarked by the user, keyed by barcode.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "barcode": { "type": "string", "description": "Barcode string matching document ID." },
+        "productName": { "type": "string", "description": "Product name." },
+        "brand": { "type": "string", "description": "Optional brand name." },
+        "imageUrl": { "type": "string", "description": "Optional product image URL." },
+        "nutritionGrade": { "type": "string", "enum": ["A", "B", "C", "D", "E", "UNKNOWN"], "description": "Published Nutri-Score grade or UNKNOWN." },
+        "addedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when added." }
+      },
+      "required": ["userId", "barcode", "productName", "addedAt"]
+    },
+    "CustomProduct": {
+      "title": "CustomProduct",
+      "description": "Private user-confirmed nutrition label product captured via on-device OCR.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "barcode": { "type": "string", "description": "Barcode string." },
+        "productName": { "type": "string", "description": "User-entered or OCR-confirmed product name." },
+        "brand": { "type": "string", "description": "Optional brand name." },
+        "ingredients": { "type": "string", "description": "Optional ingredient text." },
+        "servingSize": { "type": "string", "description": "Optional serving size text." },
+        "energyKcal100g": { "type": "number", "description": "Optional energy in kcal per 100g/ml." },
+        "fat100g": { "type": "number", "description": "Optional total fat in g per 100g/ml." },
+        "saturatedFat100g": { "type": "number", "description": "Optional saturated fat in g per 100g/ml." },
+        "carbohydrates100g": { "type": "number", "description": "Optional carbohydrates in g per 100g/ml." },
+        "sugars100g": { "type": "number", "description": "Optional total sugars in g per 100g/ml." },
+        "addedSugars100g": { "type": "number", "description": "Optional added sugars in g per 100g/ml." },
+        "fiber100g": { "type": "number", "description": "Optional fiber in g per 100g/ml." },
+        "protein100g": { "type": "number", "description": "Optional protein in g per 100g/ml." },
+        "sodiumMg100g": { "type": "number", "description": "Optional sodium in mg per 100g/ml." },
+        "salt100g": { "type": "number", "description": "Optional salt in g per 100g/ml." },
+        "source": { "type": "string", "enum": ["USER_OCR"], "description": "Data origin." },
+        "userConfirmed": { "type": "boolean", "description": "Whether the user manually confirmed OCR values." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "barcode", "productName", "source", "userConfirmed", "createdAt", "updatedAt"]
+    },
+    "ProductReport": {
+      "title": "ProductReport",
+      "description": "User-submitted report of inaccurate or missing product information.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of reporter." },
+        "barcode": { "type": "string", "description": "Barcode of the reported product." },
+        "reason": { "type": "string", "description": "Short description of the issue (1-1000 chars)." },
+        "status": { "type": "string", "enum": ["OPEN"], "description": "Initial report status set by client." },
+        "submittedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on submission." }
+      },
+      "required": ["userId", "barcode", "reason", "status", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document keyed by Auth UID."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/DietaryPreferences" },
+      "description": "User dietary preferences, allergens, and nutrition goals."
+    },
+    "/users/{userId}/scanHistory/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanHistoryEntry" },
+      "description": "User chronological scan history."
+    },
+    "/users/{userId}/favorites/{barcode}": {
+      "schema": { "$ref": "#/entities/FavoriteProduct" },
+      "description": "User favorite products keyed by barcode."
+    },
+    "/users/{userId}/customProducts/{productId}": {
+      "schema": { "$ref": "#/entities/CustomProduct" },
+      "description": "Private user-created products captured via nutrition label OCR."
+    },
+    "/productReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ProductReport" },
+      "description": "Product data inaccuracy reports submitted by authenticated users."
+    }
+  }
+}
