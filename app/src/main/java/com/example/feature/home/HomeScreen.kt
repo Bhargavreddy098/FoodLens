@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,9 +31,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.AlertDialog
@@ -64,7 +68,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +79,16 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.common.UiState
+import com.example.core.designsystem.IconAmber
+import com.example.core.designsystem.IconBlue
+import com.example.core.designsystem.IconEmerald
+import com.example.core.designsystem.IconRose
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.TagAmberBg
+import com.example.core.designsystem.TagBlueBg
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TagRoseBg
 import com.example.core.designsystem.ThemeToggleButton
 import com.example.core.designsystem.gradePlainDescription
 import com.example.core.designsystem.nutriScoreColor
@@ -239,7 +251,6 @@ private fun computeHomeAnalytics(
         null
     }
 
-    // NOVA cleanliness from real cached products
     val novaProducts = recentItems.mapNotNull { cachedProducts[it.barcode]?.novaGroup }
     val cleanNovaCount = novaProducts.count { it == 1 || it == 2 }
     val cleanNovaPct = if (novaProducts.isNotEmpty()) {
@@ -248,7 +259,6 @@ private fun computeHomeAnalytics(
         null
     }
 
-    // Allergen shield using NutritionAnalysisEngine.findAllergenConflicts
     val userAllergens = preferences.allergens
     val allergenConflictCount = if (userAllergens.isNotEmpty()) {
         recentItems.count { item ->
@@ -272,7 +282,6 @@ private fun computeHomeAnalytics(
         else -> "Whole-Food Lens"
     }
 
-    // Streak days (consecutive calendar days with at least 1 scan ending today or yesterday)
     val scannedDayKeys = recentItems.map { startOfDayKey(it.scannedAtEpochMs) }.toSet()
     val streakCal = Calendar.getInstance()
     var streak = 0
@@ -284,7 +293,6 @@ private fun computeHomeAnalytics(
         streakCal.add(Calendar.DAY_OF_YEAR, -1)
     }
 
-    // 7-day trend buckets Mon..Sun
     val dayInitials = listOf("M", "T", "W", "T", "F", "S", "S")
     val dayShorts = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     val todayDow = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7
@@ -331,7 +339,6 @@ private fun computeHomeAnalytics(
         else -> todayDow
     }
 
-    // Daily hub snapshot from real today scans (or honest fallback to latest 4 scans)
     val todayItems = recentItems.filter { startOfDayKey(it.scannedAtEpochMs) == todayKey }
     val logIsToday = todayItems.isNotEmpty()
     val logItems = if (logIsToday) todayItems else recentItems.take(4)
@@ -365,7 +372,6 @@ private fun computeHomeAnalytics(
     }
     val logScore = if (logScores.isNotEmpty()) logScores.average().roundToInt() else avgScore
 
-    // 7-day macro consistency averaged per active scan day
     val activeDayCount = thisWeekItems.map { startOfDayKey(it.scannedAtEpochMs) }.toSet().size.coerceAtLeast(1)
     val weekProteinList = thisWeekItems.mapNotNull { cachedProducts[it.barcode]?.let { p -> productFacts(p).proteinG } }
     val weekFiberList = thisWeekItems.mapNotNull { cachedProducts[it.barcode]?.let { p -> productFacts(p).fiberG } }
@@ -500,7 +506,6 @@ fun HomeScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Sticky Header tailored to active Stitch Home layout
             Surface(
                 color = MaterialTheme.colorScheme.background,
                 tonalElevation = 0.dp
@@ -510,7 +515,7 @@ fun HomeScreen(
                         targetState = isDailyHub,
                         transitionSpec = {
                             if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                            else fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                            else fadeIn(tween(200)) togetherWith fadeOut(tween(140))
                         },
                         label = "homeHeaderSwitch"
                     ) { dailyHub ->
@@ -550,7 +555,6 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                // Sleek 2-layout switcher between Stitch Screen 4 and Screen 4b
                 item(key = "home_style_switcher") {
                     HomeStyleSwitcher(
                         isDailyHub = isDailyHub,
@@ -654,7 +658,6 @@ private fun HomeEditorialHeader(
     onToggleTheme: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val semantic = LocalFoodLensColors.current
     val dateLabel = remember {
         SimpleDateFormat("EEE · MMM d", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault())
     }
@@ -674,40 +677,44 @@ private fun HomeEditorialHeader(
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(34.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = Color(0xFFF8F7F4),
-                border = BorderStroke(0.5.dp, semantic.subtleBorder)
+            FoodLensBrandMark(size = 38.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.foodlens_logo),
-                    contentDescription = "FoodLens logo",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .padding(1.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = dateLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 0.6.sp,
-                        fontSize = 11.sp
-                    ),
-                    color = MaterialTheme.colorScheme.secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondary)
+                    )
+                    Text(
+                        text = dateLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 0.85.sp,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = MaterialTheme.colorScheme.secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(
                     text = greeting,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp,
+                        lineHeight = 22.sp,
+                        letterSpacing = (-0.45).sp,
+                        fontWeight = FontWeight.Bold
+                    ),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -739,7 +746,9 @@ private fun HomeDailyHubHeader(
     onToggleTheme: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val dateShort = remember { SimpleDateFormat("MMM d", Locale.getDefault()).format(Date()) }
+    val dateShort = remember {
+        SimpleDateFormat("MMM d", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault())
+    }
     val greeting = remember(displayName) {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val period = when {
@@ -758,45 +767,61 @@ private fun HomeDailyHubHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp)
+        ) {
+            FoodLensBrandMark(size = 38.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = streakLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 0.85.sp,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = MaterialTheme.colorScheme.secondary,
+                        maxLines = 1
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(3.5.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                    )
+                    Text(
+                        text = dateShort,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 0.6.sp,
+                            fontSize = 10.5.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
                 Text(
-                    text = streakLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 0.6.sp,
-                        fontSize = 11.sp
+                    text = greeting,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = 19.sp,
+                        lineHeight = 23.sp,
+                        letterSpacing = (-0.45).sp,
+                        fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.secondary,
-                    maxLines = 1
-                )
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.outline)
-                )
-                Text(
-                    text = dateShort,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = greeting,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 20.sp),
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
         Spacer(modifier = Modifier.width(8.dp))
         Row(
@@ -807,7 +832,7 @@ private fun HomeDailyHubHeader(
             HomeProfileAvatar(
                 displayName = displayName,
                 photoUrl = photoUrl,
-                accentRing = false,
+                accentRing = true,
                 onClick = onProfileClick
             )
         }
@@ -874,10 +899,13 @@ private fun HomeStyleSwitcher(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(3.dp),
+                .padding(3.5.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            listOf(false to "Overview", true to "Daily Hub").forEach { (hub, label) ->
+            listOf(
+                Triple(false, "Overview", Icons.Outlined.Home),
+                Triple(true, "Daily Hub", Icons.Outlined.AutoAwesome)
+            ).forEach { (hub, label, icon) ->
                 val selected = isDailyHub == hub
                 val interaction = remember { MutableInteractionSource() }
                 val bg by animateColorAsState(
@@ -891,6 +919,11 @@ private fun HomeStyleSwitcher(
                     targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     animationSpec = if (reducedMotion) tween(0) else tween(200),
                     label = "homeStyleFg_$label"
+                )
+                val iconTint by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                    label = "homeStyleIcon_$label"
                 )
                 Surface(
                     onClick = {
@@ -906,16 +939,26 @@ private fun HomeStyleSwitcher(
                         .testTag(if (hub) "home_tab_daily_hub" else "home_tab_overview"),
                     shape = CircleShape,
                     color = bg,
-                    shadowElevation = if (selected) 1.dp else 0.dp
+                    shadowElevation = if (selected) 1.5.dp else 0.dp
                 ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                letterSpacing = 0.1.sp
+                            ),
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = fg,
                             maxLines = 1
                         )
@@ -940,15 +983,16 @@ internal fun GradeScorePill(
     }
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(7.dp),
         color = bg
     ) {
         Text(
             text = label,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.5.dp),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.2.sp
             ).tabular(),
             color = Color.White,
             maxLines = 1
@@ -978,31 +1022,21 @@ private fun QuickInspectBottomSheet(
         if (cached != null) NutritionAnalysisEngine.findAllergenConflicts(cached, preferences.allergens)
         else emptyList()
     }
+    val facts = remember(cached) { cached?.let { productFacts(it) } }
     val metaLine = remember(cached, item) {
         val parts = mutableListOf<String>()
-        cached?.let { p ->
-            val facts = productFacts(p)
-            facts.energyKcal?.let { parts.add("${it.roundToInt()} kcal") }
-            facts.proteinG?.let { parts.add("${NutritionAnalysisEngine.formatNum(it)}g protein") }
-            p.novaGroup?.let { parts.add("NOVA $it") }
-        }
-        if (parts.isEmpty()) {
-            item.brand?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
-            parts.add(friendlyTimestamp(item.scannedAtEpochMs))
-        }
+        cached?.brand?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
+        cached?.novaGroup?.let { parts.add("NOVA $it") }
+        if (parts.isEmpty()) parts.add(friendlyTimestamp(item.scannedAtEpochMs))
         parts.joinToString(" · ")
     }
     val summaryNote = remember(cached, item.nutriScoreGrade) {
         if (cached != null) {
             val parts = mutableListOf<String>()
             cached.novaGroup?.let { parts.add(processingPlainLabel(it)) }
-            val facts = productFacts(cached)
-            facts.totalSugarsG?.let {
-                parts.add("${NutritionAnalysisEngine.formatNum(it)}g sugars")
-            }
-            facts.fiberG?.let {
-                parts.add("${NutritionAnalysisEngine.formatNum(it)}g fiber")
-            }
+            val f = productFacts(cached)
+            f.totalSugarsG?.let { parts.add("${NutritionAnalysisEngine.formatNum(it)}g sugars") }
+            f.fiberG?.let { parts.add("${NutritionAnalysisEngine.formatNum(it)}g fiber") }
             if (parts.isNotEmpty()) {
                 "${gradePlainDescription(item.nutriScoreGrade)}. ${parts.joinToString(" · ")}."
             } else {
@@ -1017,7 +1051,7 @@ private fun QuickInspectBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             modifier = Modifier
@@ -1028,17 +1062,25 @@ private fun QuickInspectBottomSheet(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
+                ProductThumbnail(
+                    imageUrl = item.imageUrl,
+                    contentDescription = item.productName,
+                    size = 58.dp
+                )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     GradeScorePill(grade = item.nutriScoreGrade, score = score)
                     Text(
                         text = item.productName,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            letterSpacing = (-0.35).sp,
+                            fontWeight = FontWeight.Bold
+                        ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1053,14 +1095,7 @@ private fun QuickInspectBottomSheet(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onToggleFavorite) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = if (isFavorite) "Remove from saved" else "Save food",
-                            tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                Column(horizontalAlignment = Alignment.End) {
                     Surface(
                         onClick = onDismiss,
                         shape = CircleShape,
@@ -1072,10 +1107,62 @@ private fun QuickInspectBottomSheet(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "Close quick inspect",
                                 tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
                     }
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (isFavorite) "Remove from saved" else "Save food",
+                            tint = if (isFavorite) IconRose else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // Colorful tonal macro summary strip when cached nutrition exists
+            if (facts != null && (facts.energyKcal != null || facts.proteinG != null || facts.fiberG != null || facts.totalSugarsG != null)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SheetMacroPill(
+                        label = "Energy",
+                        value = facts.energyKcal?.let { "${it.roundToInt()}" } ?: "—",
+                        unit = "kcal",
+                        icon = Icons.Outlined.AutoAwesome,
+                        tint = IconAmber,
+                        lightBg = TagAmberBg,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SheetMacroPill(
+                        label = "Protein",
+                        value = facts.proteinG?.let { NutritionAnalysisEngine.formatNum(it) } ?: "—",
+                        unit = "g",
+                        icon = Icons.Outlined.FitnessCenter,
+                        tint = IconEmerald,
+                        lightBg = TagGreenBg,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SheetMacroPill(
+                        label = "Fiber",
+                        value = facts.fiberG?.let { NutritionAnalysisEngine.formatNum(it) } ?: "—",
+                        unit = "g",
+                        icon = Icons.Outlined.Eco,
+                        tint = IconBlue,
+                        lightBg = TagBlueBg,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SheetMacroPill(
+                        label = "Sugars",
+                        value = facts.totalSugarsG?.let { NutritionAnalysisEngine.formatNum(it) } ?: "—",
+                        unit = "g",
+                        icon = Icons.Outlined.WaterDrop,
+                        tint = IconRose,
+                        lightBg = TagRoseBg,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
@@ -1083,7 +1170,7 @@ private fun QuickInspectBottomSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(semantic.negativeContainer)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1106,7 +1193,7 @@ private fun QuickInspectBottomSheet(
 
             Text(
                 text = summaryNote,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
@@ -1123,16 +1210,20 @@ private fun QuickInspectBottomSheet(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .height(48.dp)
                 ) {
-                    Text("Full Nutrition", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Full Nutrition",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 Surface(
                     onClick = onCompare,
                     shape = CircleShape,
                     color = semantic.surfaceLow,
                     border = BorderStroke(0.5.dp, semantic.subtleBorder),
-                    modifier = Modifier.height(46.dp)
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 18.dp),
@@ -1153,6 +1244,55 @@ private fun QuickInspectBottomSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SheetMacroPill(
+    label: String,
+    value: String,
+    unit: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    lightBg: Color,
+    modifier: Modifier = Modifier
+) {
+    val semantic = LocalFoodLensColors.current
+    val bg = if (semantic.isDark) tint.copy(alpha = 0.14f) else lightBg
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = bg,
+        border = BorderStroke(0.5.dp, tint.copy(alpha = if (semantic.isDark) 0.28f else 0.15f))
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = if (value == "—") "—" else "$value$unit",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.5.sp
+                ).tabular(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
         }
     }
 }

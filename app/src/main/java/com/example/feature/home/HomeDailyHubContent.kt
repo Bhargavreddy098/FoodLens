@@ -30,9 +30,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,11 +54,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -71,12 +75,22 @@ import com.example.core.designsystem.ForestDeep
 import com.example.core.designsystem.ForestPrimary
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.IconAmber
+import com.example.core.designsystem.IconBlue
+import com.example.core.designsystem.IconEmerald
+import com.example.core.designsystem.IconPurple
+import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintPrimaryDark
 import com.example.core.designsystem.MintSoft
 import com.example.core.designsystem.NutriScoreA
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.TagAmberBg
+import com.example.core.designsystem.TagBlueBg
+import com.example.core.designsystem.TagCyanBg
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TagPurpleBg
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.designsystem.staggeredEntrance
@@ -86,22 +100,22 @@ import com.example.domain.model.ScanHistoryItem
 import com.example.domain.nutrition.NutritionAnalysisEngine
 import kotlin.math.roundToInt
 
-private enum class DailyNutrientRing(val label: String) {
-    PROTEIN("Protein"),
-    FIBER("Fiber"),
-    SUGAR("Sugar")
+private enum class DailyNutrientRing(val label: String, val icon: ImageVector) {
+    PROTEIN("Protein", Icons.Outlined.FitnessCenter),
+    FIBER("Fiber", Icons.Outlined.Eco),
+    SUGAR("Sugar", Icons.Outlined.WaterDrop)
 }
 
-private enum class DailyHubTab(val label: String) {
-    LOG("Today's Log"),
-    TRENDS("Trends"),
-    COACH("Coach")
+private enum class DailyHubTab(val label: String, val icon: ImageVector) {
+    LOG("Today's Log", Icons.Outlined.Inventory2),
+    TRENDS("Trends", Icons.Outlined.Verified),
+    COACH("Coach", Icons.Outlined.AutoAwesome)
 }
 
 /**
- * Stitch Screen 4b: 4b. Home — Daily Nutrition Hub (HomeAlt.html).
- * Botanical still-life hero with 3 interactive nutrient rings + inline detail drawer,
- * segmented Today's Log | Trends | Coach tabs, and real derived telemetry.
+ * Stitch Screen 4b: 4b. Home — Daily Nutrition Hub, elevated with interactive aura rings,
+ * counting display numerals, dual-tone icon badges, bespoke scanner illustration,
+ * and refined typography hierarchy.
  */
 internal fun LazyListScope.homeDailyHubItems(
     analytics: HomeAnalytics,
@@ -175,15 +189,15 @@ private fun BotanicalMacroHeroCard(
         when (selectedRing) {
             DailyNutrientRing.PROTEIN -> {
                 val rem = (TARGET_PROTEIN_G - proteinVal).coerceAtLeast(0.0)
-                val title = "Protein · ${NutritionAnalysisEngine.formatNum(proteinVal)}g / ${TARGET_PROTEIN_G.roundToInt()}g target"
+                val title = "Protein · ${NutritionAnalysisEngine.formatNum(proteinVal)}g / ${TARGET_PROTEIN_G.roundToInt()}g"
                 val sub = when {
                     !analytics.hasNutritionData -> "Scan a food label to track protein intake"
                     rem <= 0.5 -> "Daily protein target reached from logged scans"
                     analytics.topProteinProduct != null ->
-                        "${NutritionAnalysisEngine.formatNum(rem)}g remaining · Top: ${analytics.topProteinProduct.name}"
+                        "${NutritionAnalysisEngine.formatNum(rem)}g left · Top: ${analytics.topProteinProduct.name}"
                     else -> "${NutritionAnalysisEngine.formatNum(rem)}g remaining toward daily target"
                 }
-                val actionLabel = if (analytics.topProteinProduct != null) "View pick" else "Scan food"
+                val actionLabel = if (analytics.topProteinProduct != null) "View pick" else "Scan"
                 val action = {
                     if (analytics.topProteinProduct != null) onProductClick(analytics.topProteinProduct.barcode)
                     else onScanClick()
@@ -192,7 +206,7 @@ private fun BotanicalMacroHeroCard(
             }
             DailyNutrientRing.FIBER -> {
                 val rem = (TARGET_FIBER_G - fiberVal).coerceAtLeast(0.0)
-                val title = "Dietary Fiber · ${NutritionAnalysisEngine.formatNum(fiberVal)}g / ${TARGET_FIBER_G.roundToInt()}g target"
+                val title = "Dietary Fiber · ${NutritionAnalysisEngine.formatNum(fiberVal)}g / ${TARGET_FIBER_G.roundToInt()}g"
                 val sub = if (!analytics.hasNutritionData) {
                     "Scan foods to monitor daily fiber totals"
                 } else if (rem <= 0.5) {
@@ -200,381 +214,319 @@ private fun BotanicalMacroHeroCard(
                 } else {
                     "${NutritionAnalysisEngine.formatNum(rem)}g remaining toward 30g goal"
                 }
-                Triple(title, sub, "Scan food" to onScanClick)
+                Triple(title, sub, "Scan" to onScanClick)
             }
             DailyNutrientRing.SUGAR -> {
-                val title = "Sugars · ${NutritionAnalysisEngine.formatNum(sugarVal)}g / ${TARGET_SUGAR_LIMIT_G.roundToInt()}g limit"
+                val title = "Sugars · ${NutritionAnalysisEngine.formatNum(sugarVal)}g / ${TARGET_SUGAR_LIMIT_G.roundToInt()}g max"
                 val sub = when {
                     !analytics.hasNutritionData -> "Scan foods to compare added & total sugars"
                     sugarVal <= TARGET_SUGAR_LIMIT_G -> "Within the 25g daily added-sugar guideline"
-                    else -> "Above 25g limit — tap Compare to find lower-sugar swaps"
+                    else -> "Above 25g limit — tap Compare for lower-sugar swaps"
                 }
-                Triple(title, sub, "Scan food" to onScanClick)
+                Triple(title, sub, "Scan" to onScanClick)
             }
         }
     }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = heroBg,
         border = BorderStroke(0.5.dp, heroBorder),
-        shadowElevation = 1.dp
+        shadowElevation = 1.5.dp
     ) {
-        Column {
-            // Editorial botanical photo banner fading smoothly into forest/dark surface
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(128.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_home_hub_botanical),
-                    contentDescription = "Fresh green figs, rosemary, olive oil, and whole almonds",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+        Box {
+            // Subtle ambient radial glow in the lower corner
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = MintAccent.copy(alpha = if (semantic.isDark) 0.06f else 0.10f),
+                    radius = size.width * 0.55f,
+                    center = Offset(size.width * 0.15f, size.height * 0.85f)
                 )
+            }
+            Column {
+                // Editorial botanical photo banner fading smoothly into forest/dark surface
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0f to Color.Transparent,
-                                    0.35f to heroBg.copy(alpha = 0.35f),
-                                    1f to heroBg
+                        .fillMaxWidth()
+                        .height(136.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_home_hub_botanical),
+                        contentDescription = "Fresh green figs, rosemary, olive oil, and whole almonds",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colorStops = arrayOf(
+                                        0f to Color.Transparent,
+                                        0.32f to heroBg.copy(alpha = 0.35f),
+                                        1f to heroBg
+                                    )
                                 )
                             )
-                        )
-                )
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "DAILY NUTRITION HUB",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 0.8.sp,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = if (semantic.isDark) MintAccent else MintSoft
                     )
-                    Surface(
-                        onClick = onScanClick,
-                        shape = CircleShape,
-                        color = MintAccent,
-                        shadowElevation = 1.dp,
-                        modifier = Modifier.testTag("home_scan_cta_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = null,
-                                tint = ForestDeep,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = "Log Food",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = ForestDeep
-                            )
-                        }
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Score headline row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = analytics.logScore?.toString() ?: "—",
-                            style = MaterialTheme.typography.headlineLarge.tabular(),
-                            fontWeight = FontWeight.Bold,
-                            color = onHero
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = MintSoft
-                        ) {
-                            Text(
-                                text = deltaBadge,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp
-                                ).tabular(),
-                                color = ForestDeep
-                            )
-                        }
-                    }
-                    Text(
-                        text = "Tap a ring",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = onHeroMuted
-                    )
-                }
-
-                // 3 Interactive Nutrient Rings
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    NutrientRingTile(
-                        label = "Protein",
-                        valueText = if (analytics.hasNutritionData) {
-                            "${NutritionAnalysisEngine.formatNum(proteinVal)}g"
-                        } else "—",
-                        fraction = (proteinVal / TARGET_PROTEIN_G).toFloat(),
-                        ringColor = MintAccent,
-                        selected = selectedRing == DailyNutrientRing.PROTEIN,
-                        onHeroColor = onHero,
-                        trackColor = if (semantic.isDark) {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        } else {
-                            Color.White.copy(alpha = 0.2f)
-                        },
-                        onClick = {
-                            if (selectedRing != DailyNutrientRing.PROTEIN) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                selectedRing = DailyNutrientRing.PROTEIN
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    NutrientRingTile(
-                        label = "Fiber",
-                        valueText = if (analytics.hasNutritionData) {
-                            "${NutritionAnalysisEngine.formatNum(fiberVal)}g"
-                        } else "—",
-                        fraction = (fiberVal / TARGET_FIBER_G).toFloat(),
-                        ringColor = MintPrimaryDark,
-                        selected = selectedRing == DailyNutrientRing.FIBER,
-                        onHeroColor = onHero,
-                        trackColor = if (semantic.isDark) {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        } else {
-                            Color.White.copy(alpha = 0.2f)
-                        },
-                        onClick = {
-                            if (selectedRing != DailyNutrientRing.FIBER) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                selectedRing = DailyNutrientRing.FIBER
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    NutrientRingTile(
-                        label = "Sugar",
-                        valueText = if (analytics.hasNutritionData) {
-                            "${NutritionAnalysisEngine.formatNum(sugarVal)}g"
-                        } else "—",
-                        fraction = (sugarVal / TARGET_SUGAR_LIMIT_G).toFloat(),
-                        ringColor = if (sugarVal > TARGET_SUGAR_LIMIT_G) Color(0xFFFBBF24) else MintAccent,
-                        selected = selectedRing == DailyNutrientRing.SUGAR,
-                        onHeroColor = onHero,
-                        trackColor = if (semantic.isDark) {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        } else {
-                            Color.White.copy(alpha = 0.2f)
-                        },
-                        onClick = {
-                            if (selectedRing != DailyNutrientRing.SUGAR) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                selectedRing = DailyNutrientRing.SUGAR
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // Inline Interactive Nutrient Detail Drawer
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (semantic.isDark) {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    } else {
-                        Color.White.copy(alpha = 0.11f)
-                    },
-                    border = BorderStroke(
-                        0.5.dp,
-                        if (semantic.isDark) semantic.subtleBorder else Color.White.copy(alpha = 0.16f)
-                    )
-                ) {
                     Row(
                         modifier = Modifier
+                            .align(Alignment.BottomStart)
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AnimatedContent(
-                            targetState = drawerInfo.first to drawerInfo.second,
-                            transitionSpec = {
-                                if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                                else fadeIn(tween(180)) togetherWith fadeOut(tween(120))
-                            },
-                            modifier = Modifier.weight(1f),
-                            label = "nutrientDetailDrawer"
-                        ) { (title, sub) ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = onHero,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(MintAccent)
+                            )
+                            Text(
+                                text = "DAILY NUTRITION HUB",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    letterSpacing = 0.9.sp,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = if (semantic.isDark) MintAccent else MintSoft
+                            )
+                        }
+                        Surface(
+                            onClick = onScanClick,
+                            shape = CircleShape,
+                            color = MintAccent,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.testTag("home_scan_cta_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    tint = ForestDeep,
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = sub,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = onHeroMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    text = "Log Food",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = ForestDeep
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            onClick = drawerInfo.third.second,
-                            shape = CircleShape,
-                            color = MintSoft
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Animated counting headline score row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = drawerInfo.third.first,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp
-                                ),
-                                color = ForestDeep,
-                                maxLines = 1
+                            AnimatedScoreNumeral(
+                                targetScore = analytics.logScore,
+                                color = onHero
                             )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MintSoft
+                                ) {
+                                    Text(
+                                        text = deltaBadge,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.5.dp),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp
+                                        ).tabular(),
+                                        color = ForestDeep
+                                    )
+                                }
+                                Text(
+                                    text = "Daily quality score",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                    color = onHeroMuted
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Tap ring",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp
+                            ),
+                            color = onHeroMuted
+                        )
+                    }
+
+                    // 3 Interactive Aura Nutrient Rings
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val trackColor = if (semantic.isDark) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        } else {
+                            Color.White.copy(alpha = 0.2f)
+                        }
+                        InteractiveMacroAuraRing(
+                            label = "Protein",
+                            valueText = if (analytics.hasNutritionData) {
+                                "${NutritionAnalysisEngine.formatNum(proteinVal)}g"
+                            } else "—",
+                            fraction = (proteinVal / TARGET_PROTEIN_G).toFloat(),
+                            ringColor = MintAccent,
+                            selected = selectedRing == DailyNutrientRing.PROTEIN,
+                            onHeroColor = onHero,
+                            trackColor = trackColor,
+                            onClick = {
+                                if (selectedRing != DailyNutrientRing.PROTEIN) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedRing = DailyNutrientRing.PROTEIN
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        InteractiveMacroAuraRing(
+                            label = "Fiber",
+                            valueText = if (analytics.hasNutritionData) {
+                                "${NutritionAnalysisEngine.formatNum(fiberVal)}g"
+                            } else "—",
+                            fraction = (fiberVal / TARGET_FIBER_G).toFloat(),
+                            ringColor = MintPrimaryDark,
+                            selected = selectedRing == DailyNutrientRing.FIBER,
+                            onHeroColor = onHero,
+                            trackColor = trackColor,
+                            onClick = {
+                                if (selectedRing != DailyNutrientRing.FIBER) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedRing = DailyNutrientRing.FIBER
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        InteractiveMacroAuraRing(
+                            label = "Sugar",
+                            valueText = if (analytics.hasNutritionData) {
+                                "${NutritionAnalysisEngine.formatNum(sugarVal)}g"
+                            } else "—",
+                            fraction = (sugarVal / TARGET_SUGAR_LIMIT_G).toFloat(),
+                            ringColor = if (sugarVal > TARGET_SUGAR_LIMIT_G) Color(0xFFFBBF24) else Color(0xFF7DD3FC),
+                            selected = selectedRing == DailyNutrientRing.SUGAR,
+                            onHeroColor = onHero,
+                            trackColor = trackColor,
+                            onClick = {
+                                if (selectedRing != DailyNutrientRing.SUGAR) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedRing = DailyNutrientRing.SUGAR
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Inline Interactive Nutrient Detail Drawer with matching ring icon
+                    Surface(
+                        shape = RoundedCornerShape(15.dp),
+                        color = if (semantic.isDark) {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        } else {
+                            Color.White.copy(alpha = 0.12f)
+                        },
+                        border = BorderStroke(
+                            0.5.dp,
+                            if (semantic.isDark) semantic.subtleBorder else Color.White.copy(alpha = 0.18f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(32.dp),
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (semantic.isDark) MintAccent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.18f)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = selectedRing.icon,
+                                        contentDescription = null,
+                                        tint = MintAccent,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            AnimatedContent(
+                                targetState = drawerInfo.first to drawerInfo.second,
+                                transitionSpec = {
+                                    if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                    else fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                                },
+                                modifier = Modifier.weight(1f),
+                                label = "nutrientDetailDrawer"
+                            ) { (title, sub) ->
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ).tabular(),
+                                        color = onHero,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = onHeroMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Surface(
+                                onClick = drawerInfo.third.second,
+                                shape = CircleShape,
+                                color = MintSoft
+                            ) {
+                                Text(
+                                    text = drawerInfo.third.first,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.5.sp
+                                    ),
+                                    color = ForestDeep,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun NutrientRingTile(
-    label: String,
-    valueText: String,
-    fraction: Float,
-    ringColor: Color,
-    selected: Boolean,
-    onHeroColor: Color,
-    trackColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val semantic = LocalFoodLensColors.current
-    val reducedMotion = rememberReducedMotion()
-    var started by remember(fraction) { mutableStateOf(reducedMotion) }
-    LaunchedEffect(fraction, reducedMotion) { started = true }
-    val animFrac by animateFloatAsState(
-        targetValue = if (started) fraction.coerceIn(0f, 1f) else 0f,
-        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 650, easing = FoodLensMotion.StandardOutEasing),
-        label = "hubRing_$label"
-    )
-    val tileBg by animateColorAsState(
-        targetValue = when {
-            semantic.isDark && selected -> MaterialTheme.colorScheme.surfaceContainer
-            semantic.isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
-            selected -> Color.White.copy(alpha = 0.14f)
-            else -> Color.White.copy(alpha = 0.06f)
-        },
-        animationSpec = if (reducedMotion) tween(0) else tween(180),
-        label = "hubRingBg_$label"
-    )
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = tileBg,
-        border = BorderStroke(
-            width = if (selected) 1.dp else 0.5.dp,
-            color = if (selected) MintAccent.copy(alpha = 0.8f) else Color.Transparent
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(48.dp)) {
-                    val strokePx = 4.dp.toPx()
-                    val inset = strokePx / 2f
-                    val arcSize = Size(size.width - strokePx, size.height - strokePx)
-                    drawArc(
-                        color = trackColor,
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                    )
-                    if (animFrac > 0.01f) {
-                        drawArc(
-                            color = ringColor,
-                            startAngle = -90f,
-                            sweepAngle = 360f * animFrac,
-                            useCenter = false,
-                            topLeft = Offset(inset, inset),
-                            size = arcSize,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-                    }
-                }
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
-                    ).tabular(),
-                    color = onHeroColor,
-                    maxLines = 1
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = onHeroColor,
-                maxLines = 1
-            )
         }
     }
 }
@@ -599,7 +551,6 @@ private fun DailyHubTabSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Segmented Pill Tabs (Today's Log | Trends | Coach)
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape,
@@ -627,6 +578,11 @@ private fun DailyHubTabSection(
                         animationSpec = if (reducedMotion) tween(0) else tween(200),
                         label = "dailyTabFg_${tab.name}"
                     )
+                    val iconTint by animateColorAsState(
+                        targetValue = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = if (reducedMotion) tween(0) else tween(200),
+                        label = "dailyTabIcon_${tab.name}"
+                    )
                     Surface(
                         onClick = {
                             if (!selected) {
@@ -640,18 +596,27 @@ private fun DailyHubTabSection(
                             .pressScale(interaction, pressedScale = 0.96f),
                         shape = CircleShape,
                         color = bg,
-                        shadowElevation = if (selected) 1.dp else 0.dp
+                        shadowElevation = if (selected) 1.5.dp else 0.dp
                     ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = tab.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = fg,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -704,7 +669,10 @@ private fun LoggedFoodsPanel(
         ) {
             Text(
                 text = if (analytics.logIsToday) "Logged Foods" else "Recent Scans",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    letterSpacing = (-0.4).sp,
+                    fontWeight = FontWeight.Bold
+                ),
                 color = MaterialTheme.colorScheme.onBackground
             )
             if (analytics.logItems.isNotEmpty()) {
@@ -712,14 +680,28 @@ private fun LoggedFoodsPanel(
                     append("${analytics.logItems.size} item${if (analytics.logItems.size == 1) "" else "s"}")
                     analytics.logCalories?.let { append(" · $it kcal") }
                 }
-                Text(
-                    text = meta,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace
-                    ).tabular(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable(onClick = onViewAllHistory)
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onViewAllHistory)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.5.sp
+                        ).tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
         }
 
@@ -728,29 +710,37 @@ private fun LoggedFoodsPanel(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
+                        .padding(horizontal = 24.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    InteractiveScannerIllustration(onTap = onScanClick)
                     Text(
                         text = "Nothing logged yet",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            letterSpacing = (-0.35).sp,
+                            fontWeight = FontWeight.Bold
+                        ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Tap Log Food to scan a barcode and see your daily protein, fiber, and sugar rings fill in.",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "Scan a barcode to fill your daily protein, fiber, and sugar rings with real label data.",
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
-                    Button(onClick = onScanClick, shape = CircleShape) {
+                    Button(
+                        onClick = onScanClick,
+                        shape = CircleShape,
+                        modifier = Modifier.height(44.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.QrCodeScanner,
                             contentDescription = null,
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Log a food")
+                        Text("Log a food", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -793,7 +783,7 @@ private fun LoggedFoodsPanel(
                         ProductThumbnail(
                             imageUrl = item.imageUrl,
                             contentDescription = item.productName,
-                            size = 44.dp
+                            size = 46.dp
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -801,8 +791,10 @@ private fun LoggedFoodsPanel(
                         ) {
                             Text(
                                 text = item.productName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.15).sp
+                                ),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -832,7 +824,7 @@ private fun LoggedFoodsPanel(
                             text = shortClockTime(item.scannedAtEpochMs),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp
+                                fontSize = 10.5.sp
                             ).tabular(),
                             color = if (idx == 0 && analytics.logIsToday) {
                                 MaterialTheme.colorScheme.secondary
@@ -842,7 +834,7 @@ private fun LoggedFoodsPanel(
                         )
                     }
                     if (idx < analytics.logItems.lastIndex) {
-                        GroupedDivider(startIndent = 68.dp)
+                        GroupedDivider(startIndent = 70.dp)
                     }
                 }
             }
@@ -855,13 +847,13 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
     val semantic = LocalFoodLensColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.5.dp, semantic.subtleBorder)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -869,26 +861,38 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "7-Day Macro Consistency",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    text = "7-Day Macro Balance",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        letterSpacing = (-0.25).sp,
+                        fontWeight = FontWeight.Bold
+                    ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = if (analytics.consistencyPct != null) {
-                        "${analytics.consistencyPct}% on target"
-                    } else {
-                        "No data yet"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold
-                    ).tabular(),
-                    color = MaterialTheme.colorScheme.secondary
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = if (analytics.consistencyPct != null) {
+                            "${analytics.consistencyPct}% on target"
+                        } else {
+                            "No data yet"
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.5.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.5.sp
+                        ).tabular(),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
             }
 
-            MacroConsistencyBar(
+            MacroConsistencyRow(
+                icon = Icons.Outlined.FitnessCenter,
+                iconTint = IconEmerald,
+                lightBg = TagGreenBg,
                 label = "Protein Avg",
                 valueText = analytics.weekAvgProteinG?.let {
                     "${NutritionAnalysisEngine.formatNum(it)}g / ${TARGET_PROTEIN_G.roundToInt()}g"
@@ -896,15 +900,21 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
                 fraction = ((analytics.weekAvgProteinG ?: 0.0) / TARGET_PROTEIN_G).toFloat(),
                 color = MaterialTheme.colorScheme.secondary
             )
-            MacroConsistencyBar(
+            MacroConsistencyRow(
+                icon = Icons.Outlined.Eco,
+                iconTint = IconBlue,
+                lightBg = TagBlueBg,
                 label = "Fiber Avg",
                 valueText = analytics.weekAvgFiberG?.let {
                     "${NutritionAnalysisEngine.formatNum(it)}g / ${TARGET_FIBER_G.roundToInt()}g"
                 } ?: "— / ${TARGET_FIBER_G.roundToInt()}g",
                 fraction = ((analytics.weekAvgFiberG ?: 0.0) / TARGET_FIBER_G).toFloat(),
-                color = MaterialTheme.colorScheme.primary
+                color = IconBlue
             )
-            MacroConsistencyBar(
+            MacroConsistencyRow(
+                icon = Icons.Outlined.WaterDrop,
+                iconTint = IconAmber,
+                lightBg = TagAmberBg,
                 label = "Sugars",
                 valueText = analytics.weekAvgSugarG?.let {
                     "${NutritionAnalysisEngine.formatNum(it)}g / ${TARGET_SUGAR_LIMIT_G.roundToInt()}g max"
@@ -921,7 +931,10 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
 }
 
 @Composable
-private fun MacroConsistencyBar(
+private fun MacroConsistencyRow(
+    icon: ImageVector,
+    iconTint: Color,
+    lightBg: Color,
     label: String,
     valueText: String,
     fraction: Float,
@@ -932,41 +945,61 @@ private fun MacroConsistencyBar(
     LaunchedEffect(fraction, reducedMotion) { started = true }
     val animFrac by animateFloatAsState(
         targetValue = if (started) fraction.coerceIn(0f, 1f) else 0f,
-        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 650, easing = FoodLensMotion.StandardOutEasing),
+        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 680, easing = FoodLensMotion.StandardOutEasing),
         label = "consistency_$label"
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        TonalIconBadge(
+            icon = icon,
+            tint = iconTint,
+            lightContainer = lightBg,
+            size = 34.dp,
+            iconSize = 17.dp,
+            cornerRadius = 10.dp
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace).tabular(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-        ) {
-            if (animFrac > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(animFrac)
-                        .height(8.dp)
-                        .clip(CircleShape)
-                        .background(color)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
+                Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.5.sp
+                    ).tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                if (animFrac > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(animFrac)
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                    )
+                }
             }
         }
     }
@@ -981,39 +1014,53 @@ private fun CoachPanel(
     val semantic = LocalFoodLensColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.5.dp, semantic.subtleBorder)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(20.dp)
+                BreathingIconBadge(
+                    icon = Icons.Outlined.AutoAwesome,
+                    tint = IconPurple,
+                    lightContainer = TagPurpleBg,
+                    size = 40.dp
                 )
-                Text(
-                    text = "FoodLens Nutrition Coach",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "SMART SUMMARY",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 0.85.sp,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = IconPurple
+                    )
+                    Text(
+                        text = "FoodLens Nutrition Coach",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            letterSpacing = (-0.25).sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
             Text(
                 text = analytics.coachHeadline,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.secondary
             )
             Text(
                 text = analytics.coachBody,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1028,16 +1075,18 @@ private fun CoachPanel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Explore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(16.dp)
+                        TonalIconBadge(
+                            icon = Icons.Outlined.Explore,
+                            tint = IconSky,
+                            lightContainer = TagCyanBg,
+                            size = 22.dp,
+                            iconSize = 13.dp,
+                            cornerRadius = 7.dp
                         )
                         Text(
                             text = "Explore",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -1053,11 +1102,13 @@ private fun CoachPanel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CompareArrows,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(16.dp)
+                        TonalIconBadge(
+                            icon = Icons.Outlined.CompareArrows,
+                            tint = IconEmerald,
+                            lightContainer = TagGreenBg,
+                            size = 22.dp,
+                            iconSize = 13.dp,
+                            cornerRadius = 7.dp
                         )
                         Text(
                             text = "Compare",
