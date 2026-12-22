@@ -1,18 +1,16 @@
-name: Build Android APK
+name: Build & Release Android APK
 
 on:
   push:
     branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
-    name: Build Debug APK
+    name: Build & Publish FoodLens.apk
     runs-on: ubuntu-latest
 
     steps:
@@ -54,11 +52,22 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk FoodLens.apk
 
       - name: Upload FoodLens APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FoodLens-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: FoodLens-apk
+          path: FoodLens.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: FoodLens Latest APK
+          body: Automatically built Android APK (`FoodLens.apk`) from `${{ github.sha }}`.
+          make_latest: true
+          files: FoodLens.apk
