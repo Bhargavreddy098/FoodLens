@@ -81,6 +81,7 @@ import com.example.feature.scanner.BarcodeScannerScreen
 import com.example.feature.settings.AboutInfoScreen
 import com.example.feature.settings.DietaryPreferencesScreen
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 
@@ -138,12 +139,18 @@ private fun FoodLensRoot(appContainer: AppContainer) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
     val context = LocalContext.current
+    val firebaseAvailable = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
+    var currentUser by remember {
+        mutableStateOf(if (firebaseAvailable) runCatching { Firebase.auth.currentUser }.getOrNull() else null)
+    }
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(firebaseAvailable) {
+        if (!firebaseAvailable) {
+            return@DisposableEffect onDispose {}
+        }
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
             if (auth.currentUser != null) {
@@ -156,7 +163,8 @@ private fun FoodLensRoot(appContainer: AppContainer) {
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(firebaseAvailable) {
+        if (!firebaseAvailable) return@LaunchedEffect
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
@@ -174,8 +182,8 @@ private fun FoodLensRoot(appContainer: AppContainer) {
             OnboardingScreen(
                 onFinished = { viewModel.completeOnboarding() },
                 onSignedIn = {
-                    currentUser = Firebase.auth.currentUser
-                    viewModel.attachCloudSyncIfSignedIn()
+                    currentUser = if (firebaseAvailable) runCatching { Firebase.auth.currentUser }.getOrNull() else null
+                    if (currentUser != null) viewModel.attachCloudSyncIfSignedIn()
                     viewModel.completeOnboarding()
                 }
             )
@@ -187,7 +195,7 @@ private fun FoodLensRoot(appContainer: AppContainer) {
                 currentUserPhotoUrl = currentUser?.photoUrl?.toString(),
                 isSignedIn = currentUser != null,
                 onRefreshAuth = {
-                    currentUser = Firebase.auth.currentUser
+                    currentUser = if (firebaseAvailable) runCatching { Firebase.auth.currentUser }.getOrNull() else null
                     if (currentUser != null) viewModel.attachCloudSyncIfSignedIn()
                     else viewModel.clearCloudState()
                 }
