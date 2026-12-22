@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-foodlens-0f3c85d6-54e1-4db6-8a19-cfdd4dc7873c",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],
