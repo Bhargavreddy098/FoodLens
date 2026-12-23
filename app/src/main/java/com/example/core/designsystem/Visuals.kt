@@ -537,9 +537,9 @@ fun BetterSwapIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 140.dp) {
     )
     val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.12f) else TagGreenBg.copy(alpha = 0.85f)
     val cardBg = if (semantic.isDark) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White
-    val dx = if (reducedMotion) 0f else shift.dp.toPx()
 
     Canvas(modifier = modifier.size(sizeDp)) {
+        val dx = if (reducedMotion) 0f else shift.dp.toPx()
         val cx = size.width / 2f; val cy = size.height / 2f
         drawCircle(aura, radius = size.minDimension * 0.44f, center = Offset(cx, cy))
         val cw = 40.dp.toPx(); val ch = 48.dp.toPx()
