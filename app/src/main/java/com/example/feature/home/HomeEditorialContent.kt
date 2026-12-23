@@ -84,6 +84,7 @@ import com.example.core.designsystem.DoubleBezelCard
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.FoodLensHaptics
+import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.InteractiveScannerIllustration
 import com.example.core.designsystem.FoodLensScoreRing
