@@ -124,7 +124,8 @@ fun DoubleBezelCard(
     val cardModifier = if (onClick != null) {
         modifier
             .fillMaxWidth()
-            .pressScale(interaction, pressedScale = 0.985f)
+            .pressScale(interaction, pressedScale = LocalFoodLensInteraction.current.pressedScaleSubtle)
+            .accessibleFocusRing(interaction, RoundedCornerShape(outerRadius))
     } else {
         modifier.fillMaxWidth()
     }
@@ -229,6 +230,7 @@ fun IslandPrimaryButton(
         modifier = modifier
             .height(height)
             .pressScale(interaction, pressedScale = 0.975f)
+            .accessibleFocusRing(interaction, CircleShape)
     ) {
         Row(
             modifier = Modifier
@@ -346,6 +348,7 @@ fun <T> FoodLensSegmentedControl(
                             .weight(1f)
                             .fillMaxHeight()
                             .then(if (tagProvider != null) Modifier.testTag(tagProvider(option)) else Modifier)
+                            .accessibleFocusRing(interaction, CircleShape)
                             .clip(CircleShape)
                             .clickable(
                                 interactionSource = interaction,
@@ -470,8 +473,8 @@ fun FoodLensWordmark(
     ) {
         Surface(
             modifier = Modifier.size(32.dp),
-            shape = RoundedCornerShape(10.dp),
-            color = WarmBackgroundLight,
+            shape = RoundedCornerShape(LocalFoodLensRadii.current.xs),
+            color = MaterialTheme.colorScheme.background,
             border = BorderStroke(0.5.dp, semantic.subtleBorder)
         ) {
             Image(
@@ -511,8 +514,9 @@ fun HeaderCircleButton(
         },
         interactionSource = interactionSource,
         modifier = modifier
-            .size(40.dp)
-            .pressScale(interactionSource, pressedScale = 0.90f),
+            .size(44.dp)
+            .pressScale(interactionSource, pressedScale = 0.90f)
+            .accessibleFocusRing(interactionSource, CircleShape),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.75.dp, LocalFoodLensColors.current.subtleBorder)
@@ -549,8 +553,9 @@ fun ThemeToggleButton(
         },
         interactionSource = interactionSource,
         modifier = modifier
-            .size(40.dp)
-            .pressScale(interactionSource, pressedScale = 0.90f),
+            .size(44.dp)
+            .pressScale(interactionSource, pressedScale = 0.90f)
+            .accessibleFocusRing(interactionSource, CircleShape),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.75.dp, LocalFoodLensColors.current.subtleBorder)
@@ -611,7 +616,7 @@ fun NutriScoreBadge(
                 text = if (compact) label else "Grade $label",
                 style = (if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium).tabular(),
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = LocalFoodLensColors.current.onNutriScore,
                 maxLines = 1
             )
         }
@@ -665,7 +670,7 @@ fun NutriScoreScaleRow(
                         text = item.name,
                         style = if (isSelected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isSelected) LocalFoodLensColors.current.onNutriScore else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -727,10 +732,10 @@ fun NovaBadge(
 ) {
     val semantic = LocalFoodLensColors.current
     val (label, color, container) = when (novaGroup) {
-        1 -> Triple("Whole food", if (semantic.isDark) Color(0xFF6DD4A3) else TagGreenFg, if (semantic.isDark) Color(0xFF133627) else TagGreenBg)
-        2 -> Triple("Cooking staple", if (semantic.isDark) Color(0xFF9AC4AE) else TagCyanFg, if (semantic.isDark) Color(0xFF1A2D25) else TagCyanBg)
-        3 -> Triple("Lightly processed", if (semantic.isDark) Color(0xFFE8BC6A) else TagAmberFg, if (semantic.isDark) AmberContainerDark else TagAmberBg)
-        4 -> Triple("Highly processed", if (semantic.isDark) Color(0xFFF09691) else TagRoseFg, if (semantic.isDark) NegativeContainerDark else TagRoseBg)
+        1 -> Triple("Whole food", semantic.tagGreenFg, semantic.tagGreenBg)
+        2 -> Triple("Cooking staple", semantic.tagCyanFg, semantic.tagCyanBg)
+        3 -> Triple("Lightly processed", semantic.tagAmberFg, semantic.tagAmberBg)
+        4 -> Triple("Highly processed", semantic.tagRoseFg, semantic.tagRoseBg)
         else -> Triple("Not listed", MaterialTheme.colorScheme.onSurfaceVariant, semantic.neutralChipBg)
     }
     Surface(
@@ -843,7 +848,7 @@ fun FoodLensCard(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     elevation: Dp = 0.dp,
     borderColor: Color = LocalFoodLensColors.current.subtleBorder,
-    shape: RoundedCornerShape = RoundedCornerShape(22.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(LocalFoodLensRadii.current.md + 4.dp),
     content: @Composable () -> Unit
 ) {
     Surface(
@@ -867,11 +872,11 @@ fun GroupedListSection(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(LocalFoodLensRadii.current.md + 4.dp),
         color = containerColor,
         border = BorderStroke(0.75.dp, borderColor),
         tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+        shadowElevation = elevation
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
     }

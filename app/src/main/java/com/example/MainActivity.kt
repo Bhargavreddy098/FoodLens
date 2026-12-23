@@ -86,6 +86,7 @@ import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.FoodLensTheme
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.accessibleFocusRing
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.firebase.configureAppCheck
@@ -727,6 +728,7 @@ private fun FloatingPillBottomNav(
                                         .weight(1f)
                                         .fillMaxHeight()
                                         .pressScale(tabInteraction, pressedScale = 0.90f)
+                                        .accessibleFocusRing(tabInteraction, CircleShape)
                                         .clip(CircleShape)
                                         .clickable(
                                             interactionSource = tabInteraction,
@@ -786,6 +788,7 @@ private fun FloatingPillBottomNav(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .fillMaxSize()
+                        .accessibleFocusRing(scanInteraction, CircleShape, ringColor = MaterialTheme.colorScheme.secondary)
                         .testTag("nav_${FoodLensRoutes.SCAN}")
                 ) {
                     Box(contentAlignment = Alignment.Center) {

@@ -13,7 +13,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -40,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * FoodLens Physics-Based Motion & Haptic Choreography System.
- * Zero linear/default ease-in-out transitions; all movement simulates physical mass.
+ * FoodLens Material 3 Expressive Motion & Haptic Choreography System.
+ * Physics-based spatial springs paired with calm, non-overshooting effects springs.
  */
 object FoodLensMotion {
     /** Signature calm liquid deceleration curve for spatial reveals and screen transitions. */
@@ -49,25 +52,62 @@ object FoodLensMotion {
     val StandardOutEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     val CrispEaseInOut = FastOutSlowInEasing
 
-    fun <T> snappySpring() = spring<T>(
-        dampingRatio = 0.76f,
-        stiffness = 480f
+    /** M3 Expressive spatial springs (organic bounce allowed for spatial geometry). */
+    fun <T> spatialFast() = spring<T>(
+        dampingRatio = 0.65f,
+        stiffness = 700f
     )
 
-    fun <T> gentleSpring() = spring<T>(
-        dampingRatio = 0.84f,
-        stiffness = 290f
-    )
-
-    fun <T> islandNavSpring() = spring<T>(
-        dampingRatio = 0.78f,
+    fun <T> spatialDefault() = spring<T>(
+        dampingRatio = 0.74f,
         stiffness = 380f
     )
 
+    fun <T> spatialSlow() = spring<T>(
+        dampingRatio = 0.80f,
+        stiffness = 220f
+    )
+
+    /** M3 Expressive effects spring (critically damped for color/opacity/elevation). */
+    fun <T> effectsDefault() = spring<T>(
+        dampingRatio = 1.0f,
+        stiffness = 500f
+    )
+
+    fun <T> snappySpring() = spatialFast<T>()
+
+    fun <T> gentleSpring() = spatialSlow<T>()
+
+    fun <T> islandNavSpring() = spatialDefault<T>()
+
     fun <T> bouncyPopSpring() = spring<T>(
-        dampingRatio = 0.58f,
+        dampingRatio = 0.56f,
         stiffness = Spring.StiffnessMedium
     )
+}
+
+/**
+ * High-contrast keyboard / D-pad focus ring modifier backed by semantic theme tokens.
+ * Guarantees >= 3:1 focus indicator contrast in both light and dark modes.
+ */
+fun Modifier.accessibleFocusRing(
+    interactionSource: InteractionSource,
+    shape: Shape = CircleShape,
+    ringColor: Color? = null,
+    width: Dp? = null
+): Modifier = composed {
+    val focused by interactionSource.collectIsFocusedAsState()
+    val semantic = LocalFoodLensColors.current
+    val interaction = LocalFoodLensInteraction.current
+    if (focused) {
+        border(
+            width = width ?: interaction.focusRingWidth,
+            color = ringColor ?: semantic.focusRing,
+            shape = shape
+        )
+    } else {
+        this
+    }
 }
 
 /** Subtle, intentional haptic cue vocabulary. */

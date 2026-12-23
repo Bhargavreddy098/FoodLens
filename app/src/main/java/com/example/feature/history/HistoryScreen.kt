@@ -534,14 +534,14 @@ fun HistoryScreen(
                                         if (sugars != null && sugars <= 5.0) {
                                             SoftTagPill(
                                                 text = "Low sugar",
-                                                backgroundColor = if (semantic.isDark) Color(0xFF0B3B24) else TagGreenBg,
-                                                contentColor = if (semantic.isDark) Color(0xFF6EE7B7) else TagGreenFg
+                                                backgroundColor = semantic.tagGreenBg,
+                                                contentColor = semantic.tagGreenFg
                                             )
                                         } else if (fiber != null && fiber >= 6.0) {
                                             SoftTagPill(
                                                 text = "High fiber",
-                                                backgroundColor = if (semantic.isDark) Color(0xFF0E3240) else TagCyanBg,
-                                                contentColor = if (semantic.isDark) Color(0xFF67E8F9) else TagCyanFg
+                                                backgroundColor = semantic.tagCyanBg,
+                                                contentColor = semantic.tagCyanFg
                                             )
                                         }
                                     }

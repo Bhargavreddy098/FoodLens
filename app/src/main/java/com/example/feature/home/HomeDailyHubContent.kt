@@ -76,6 +76,7 @@ import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.InteractiveScannerIllustration
+import com.example.core.designsystem.MicroLabelStyle
 import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.ForestDeep
@@ -165,7 +166,7 @@ private fun BotanicalMacroHeroCard(
 
     val heroBg = if (semantic.isDark) MaterialTheme.colorScheme.surface else ForestPrimary
     val heroBorder = if (semantic.isDark) semantic.subtleBorder else ForestPrimary
-    val onHero = if (semantic.isDark) MaterialTheme.colorScheme.onSurface else Color.White
+    val onHero = semantic.onHeroInk
     val onHeroMuted = if (semantic.isDark) {
         MaterialTheme.colorScheme.onSurfaceVariant
     } else {
@@ -292,11 +293,8 @@ private fun BotanicalMacroHeroCard(
                             )
                             Text(
                                 text = "Daily nutrition hub",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = if (semantic.isDark) MintAccent else MintSoft
+                                style = MicroLabelStyle,
+                                color = if (semantic.isDark) MintAccent else semantic.onHeroMuted
                             )
                         }
                         Surface(
@@ -353,25 +351,20 @@ private fun BotanicalMacroHeroCard(
                                     Text(
                                         text = deltaBadge,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.5.dp),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 10.5.sp
-                                        ).tabular(),
-                                        color = ForestDeep
+                                        style = MicroLabelStyle.copy(fontWeight = FontWeight.SemiBold).tabular(),
+                                        color = semantic.onHeroAccent
                                     )
                                 }
                                 Text(
                                     text = "Daily quality score",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                    style = MicroLabelStyle,
                                     color = onHeroMuted
                                 )
                             }
                         }
                         Text(
                             text = "Tap ring",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp
-                            ),
+                            style = MicroLabelStyle,
                             color = onHeroMuted
                         )
                     }
@@ -384,7 +377,7 @@ private fun BotanicalMacroHeroCard(
                         val trackColor = if (semantic.isDark) {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         } else {
-                            Color.White.copy(alpha = 0.2f)
+                            semantic.overlayTrack
                         }
                         InteractiveMacroAuraRing(
                             label = "Protein",
@@ -428,7 +421,7 @@ private fun BotanicalMacroHeroCard(
                                 "${NutritionAnalysisEngine.formatNum(sugarVal)}g"
                             } else "—",
                             fraction = (sugarVal / TARGET_SUGAR_LIMIT_G).toFloat(),
-                            ringColor = if (sugarVal > TARGET_SUGAR_LIMIT_G) Color(0xFFFBBF24) else Color(0xFF7DD3FC),
+                            ringColor = if (sugarVal > TARGET_SUGAR_LIMIT_G) semantic.heroWarmWarning else semantic.heroCoolRing,
                             selected = selectedRing == DailyNutrientRing.SUGAR,
                             onHeroColor = onHero,
                             trackColor = trackColor,
@@ -448,11 +441,11 @@ private fun BotanicalMacroHeroCard(
                         color = if (semantic.isDark) {
                             MaterialTheme.colorScheme.surfaceContainer
                         } else {
-                            Color.White.copy(alpha = 0.12f)
+                            semantic.overlayGlass
                         },
                         border = BorderStroke(
                             0.5.dp,
-                            if (semantic.isDark) semantic.subtleBorder else Color.White.copy(alpha = 0.18f)
+                            if (semantic.isDark) semantic.subtleBorder else semantic.overlayGlassBorder
                         )
                     ) {
                         Row(
@@ -465,7 +458,7 @@ private fun BotanicalMacroHeroCard(
                             Surface(
                                 modifier = Modifier.size(32.dp),
                                 shape = RoundedCornerShape(9.dp),
-                                color = if (semantic.isDark) MintAccent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.18f)
+                                color = if (semantic.isDark) MintAccent.copy(alpha = 0.16f) else semantic.overlayGlassBorder
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -512,11 +505,8 @@ private fun BotanicalMacroHeroCard(
                                 Text(
                                     text = drawerInfo.third.first,
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
-                                    ),
-                                    color = ForestDeep,
+                                    style = MicroLabelStyle.copy(fontWeight = FontWeight.SemiBold),
+                                    color = semantic.onHeroAccent,
                                     maxLines = 1
                                 )
                             }
@@ -801,10 +791,7 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
                             "No data yet"
                         },
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.5.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp
-                        ).tabular(),
+                        style = MicroLabelStyle.copy(fontWeight = FontWeight.SemiBold).tabular(),
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }

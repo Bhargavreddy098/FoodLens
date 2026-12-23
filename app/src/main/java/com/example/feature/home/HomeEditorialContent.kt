@@ -96,6 +96,7 @@ import com.example.core.designsystem.IconAmber
 import com.example.core.designsystem.IconEmerald
 import com.example.core.designsystem.IconRose
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MicroLabelStyle
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
 import com.example.core.designsystem.ProductThumbnail
@@ -216,11 +217,8 @@ internal fun LazyListScope.homeEditorialItems(
                                 }
                                 Text(
                                     text = "Live",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
-                                    ),
-                                    color = if (semantic.isDark) MintAccent else MintSoft
+                                    style = MicroLabelStyle.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (semantic.isDark) MintAccent else semantic.onHeroMuted
                                 )
                             }
                             Row(
@@ -235,7 +233,7 @@ internal fun LazyListScope.homeEditorialItems(
                                             letterSpacing = (-0.25).sp,
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = Color.White
+                                        color = semantic.onHeroInk
                                     )
                                     Text(
                                         text = "Barcode or label",
@@ -902,9 +900,9 @@ private fun CulinaryHeroCard(
                         .background(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0f to Color(0x1F0A0D0B),
-                                    0.42f to Color(0x520A0D0B),
-                                    1f to Color(0xF00A0D0B)
+                                    0f to semantic.scrimStart,
+                                    0.42f to semantic.scrimMid,
+                                    1f to semantic.scrimEnd
                                 )
                             )
                         )
@@ -917,7 +915,7 @@ private fun CulinaryHeroCard(
                         .padding(14.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.35f))
+                    border = BorderStroke(0.5.dp, semantic.overlayGlassBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -932,10 +930,7 @@ private fun CulinaryHeroCard(
                         )
                         Text(
                             text = analytics.guardrailLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp
-                            ),
+                            style = MicroLabelStyle.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1
                         )
@@ -963,29 +958,21 @@ private fun CulinaryHeroCard(
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = r.eyebrow.lowercase().replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.5.sp
-                                ),
-                                color = MintSoft.copy(alpha = 0.92f),
+                                style = MicroLabelStyle,
+                                color = semantic.onHeroMuted,
                                 maxLines = 1
                             )
                             Text(
                                 text = r.title,
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontSize = 24.sp,
-                                    lineHeight = 28.sp,
-                                    letterSpacing = (-0.7).sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = Color.White,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = semantic.onScrim,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = r.subtitle,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = Color.White.copy(alpha = 0.85f),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = semantic.onScrimMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -998,8 +985,8 @@ private fun CulinaryHeroCard(
                         modifier = Modifier
                             .size(62.dp)
                             .clip(CircleShape)
-                            .background(Color(0xC20A0D0B))
-                            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                            .background(semantic.overlaySurface.copy(alpha = 0.78f))
+                            .border(0.75.dp, semantic.overlayGlassBorder, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         FoodLensScoreRing(
@@ -1009,8 +996,8 @@ private fun CulinaryHeroCard(
                             strokeWidth = 4.dp,
                             showCaption = false,
                             ringColor = MintAccent,
-                            trackColorOverride = Color.White.copy(alpha = 0.22f),
-                            valueColorOverride = Color.White,
+                            trackColorOverride = semantic.overlayTrack,
+                            valueColorOverride = semantic.onScrim,
                             tapToReplay = false
                         )
                     }
@@ -1102,10 +1089,7 @@ private fun InteractiveWeeklyTrendCard(
                     Text(
                         text = badgeText,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp
-                        ).tabular(),
+                        style = MicroLabelStyle.copy(fontWeight = FontWeight.SemiBold).tabular(),
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }

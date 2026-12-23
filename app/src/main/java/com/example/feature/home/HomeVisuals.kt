@@ -48,8 +48,10 @@ import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.ForestDeep
 import com.example.core.designsystem.ForestPrimary
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MicroLabelStyle
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintPrimaryDark
+import com.example.core.designsystem.accessibleFocusRing
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.designsystem.tabular
@@ -153,11 +155,8 @@ internal fun InteractiveTrendBarChart(
                                 Text(
                                     text = stat.avgScore?.toString() ?: "—",
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.5.dp),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ).tabular(),
-                                    color = if (semantic.isDark) ForestDeep else Color.White,
+                                    style = MicroLabelStyle.copy(fontWeight = FontWeight.Bold).tabular(),
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                     maxLines = 1
                                 )
                             }
@@ -174,13 +173,10 @@ internal fun InteractiveTrendBarChart(
                     Spacer(modifier = Modifier.height(7.dp))
                     Text(
                         text = stat.dayInitial,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
+                        style = MicroLabelStyle.copy(
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         ),
-                        color = if (isSelected) {
-                            if (semantic.isDark) MintAccent else ForestPrimary
-                        } else semantic.mutedText
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else semantic.mutedText
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Box(
@@ -225,8 +221,8 @@ internal fun InteractiveMacroAuraRing(
         targetValue = when {
             semantic.isDark && selected -> MaterialTheme.colorScheme.surfaceContainerHigh
             semantic.isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
-            selected -> Color.White.copy(alpha = 0.14f)
-            else -> Color.White.copy(alpha = 0.05f)
+            selected -> semantic.overlayGlass
+            else -> semantic.overlayGlassSubtle
         },
         animationSpec = if (reducedMotion) tween(0) else tween(200),
         label = "auraBg_$label"
@@ -235,12 +231,14 @@ internal fun InteractiveMacroAuraRing(
     Surface(
         onClick = onClick,
         interactionSource = interaction,
-        modifier = modifier.pressScale(interaction, pressedScale = 0.95f),
+        modifier = modifier
+            .pressScale(interaction, pressedScale = 0.95f)
+            .accessibleFocusRing(interaction, RoundedCornerShape(16.dp), ringColor = semantic.onHeroInk),
         shape = RoundedCornerShape(16.dp),
         color = tileBg,
         border = BorderStroke(
             width = if (selected) 1.dp else 0.5.dp,
-            color = if (selected) ringColor.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.09f)
+            color = if (selected) ringColor.copy(alpha = 0.78f) else semantic.overlayGlassBorder
         )
     ) {
         Column(
@@ -264,15 +262,12 @@ internal fun InteractiveMacroAuraRing(
                         val rad = Math.toRadians((-90f + sweep).toDouble())
                         val tx = center.x + radius * cos(rad).toFloat()
                         val ty = center.y + radius * sin(rad).toFloat()
-                        drawCircle(Color.White, strokePx * 0.36f, Offset(tx, ty))
+                        drawCircle(semantic.onNutriScore, strokePx * 0.36f, Offset(tx, ty))
                     }
                 }
                 Text(
                     text = valueText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    ).tabular(),
+                    style = MicroLabelStyle.copy(fontWeight = FontWeight.Bold).tabular(),
                     color = onHeroColor,
                     maxLines = 1
                 )

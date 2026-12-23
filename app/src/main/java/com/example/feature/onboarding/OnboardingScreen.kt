@@ -218,7 +218,7 @@ fun OnboardingScreen(
                                             Brush.verticalGradient(
                                                 colorStops = arrayOf(
                                                     0.55f to Color.Transparent,
-                                                    1f to Color(0x4D0A0D0B)
+                                                    1f to com.example.core.designsystem.LocalFoodLensColors.current.scrimSubtle
                                                 )
                                             )
                                         )
@@ -243,11 +243,7 @@ fun OnboardingScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(page.titleRes),
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontSize = 27.sp,
-                                    lineHeight = 32.sp,
-                                    letterSpacing = (-0.8).sp
-                                ),
+                                style = MaterialTheme.typography.headlineLarge,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 textAlign = TextAlign.Center
                             )

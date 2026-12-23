@@ -717,7 +717,7 @@ fun ProductResultScreen(
                                                 onClick = { onExplainWithAi(product) },
                                                 enabled = aiState !is UiState.Loading,
                                                 shape = CircleShape,
-                                                color = Color.White.copy(alpha = if (semantic.isDark) 0.1f else 0.14f),
+                                                color = semantic.overlayGlass,
                                                 modifier = Modifier.testTag("product_explain_ai_button")
                                             ) {
                                                 Text(
@@ -736,7 +736,7 @@ fun ProductResultScreen(
                                             color = if (semantic.isDark) {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             } else {
-                                                Color.White.copy(alpha = 0.94f)
+                                                semantic.onHeroInk.copy(alpha = 0.94f)
                                             }
                                         )
 
@@ -774,7 +774,7 @@ fun ProductResultScreen(
                                                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             HorizontalDivider(
                                                                 thickness = 0.5.dp,
-                                                                color = Color.White.copy(alpha = 0.16f)
+                                                                color = semantic.overlayGlassBorder
                                                             )
                                                             Text(
                                                                 text = currentAiState.data.summary,
@@ -787,7 +787,7 @@ fun ProductResultScreen(
                                                 is UiState.Error -> Text(
                                                     text = "Could not load a simpler summary right now.",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFFFCD34D)
+                                                    color = semantic.heroWarmWarning
                                                 )
                                                 UiState.Idle -> Unit
                                             }

@@ -100,6 +100,7 @@ import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.ForestDeep
 import com.example.core.designsystem.InteractiveScannerIllustration
+import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
@@ -217,10 +218,11 @@ fun BarcodeScannerScreen(
         }
     }
 
+    val semantic = LocalFoodLensColors.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF070A08))
+            .background(semantic.overlayBackdrop)
     ) {
         if (hasCameraPermission) {
             CameraPreviewWithAnalyzer(
@@ -308,19 +310,19 @@ fun BarcodeScannerScreen(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFF121815).copy(alpha = 0.85f),
-                border = BorderStroke(1.dp, Color(0xFF232D28))
+                color = semantic.overlaySurface.copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, semantic.overlayBorder)
             ) {
                 IconButton(
                     onClick = onClose,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .testTag("scanner_close_button")
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.action_close),
-                        tint = Color(0xFFF3F5F4),
+                        tint = semantic.overlayContent,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -329,8 +331,8 @@ fun BarcodeScannerScreen(
             if (hasCameraPermission) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF121815).copy(alpha = 0.85f),
-                    border = BorderStroke(1.dp, Color(0xFF232D28))
+                    color = semantic.overlaySurface.copy(alpha = 0.88f),
+                    border = BorderStroke(1.dp, semantic.overlayBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -359,7 +361,7 @@ fun BarcodeScannerScreen(
                             text = "Ready to scan",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFF3F5F4)
+                            color = semantic.overlayContent
                         )
                     }
                 }
@@ -367,10 +369,10 @@ fun BarcodeScannerScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         shape = CircleShape,
-                        color = Color(0xFF121815).copy(alpha = 0.85f),
+                        color = semantic.overlaySurface.copy(alpha = 0.88f),
                         border = BorderStroke(
                             1.dp,
-                            if (torchEnabled) MintAccent.copy(alpha = 0.7f) else Color(0xFF232D28)
+                            if (torchEnabled) MintAccent.copy(alpha = 0.72f) else semantic.overlayBorder
                         )
                     ) {
                         IconButton(
@@ -380,13 +382,13 @@ fun BarcodeScannerScreen(
                                 cameraRef?.cameraControl?.enableTorch(next)
                             },
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(44.dp)
                                 .testTag("scanner_torch_button")
                         ) {
                             Icon(
                                 imageVector = if (torchEnabled) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
                                 contentDescription = "Toggle flashlight",
-                                tint = if (torchEnabled) MintAccent else Color(0xFFF3F5F4),
+                                tint = if (torchEnabled) MintAccent else semantic.overlayContent,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -394,17 +396,17 @@ fun BarcodeScannerScreen(
 
                     Surface(
                         shape = CircleShape,
-                        color = Color(0xFF121815).copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, Color(0xFF232D28))
+                        color = semantic.overlaySurface.copy(alpha = 0.88f),
+                        border = BorderStroke(1.dp, semantic.overlayBorder)
                     ) {
                         IconButton(
                             onClick = { showManualDialog = true },
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(44.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Keyboard,
                                 contentDescription = "Type barcode",
-                                tint = Color(0xFFF3F5F4),
+                                tint = semantic.overlayContent,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -427,11 +429,11 @@ fun BarcodeScannerScreen(
                 Text(
                     text = statusMessage ?: selectedMode.hint,
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFFF3F5F4).copy(alpha = 0.92f),
+                    color = semantic.overlayContent.copy(alpha = 0.94f),
                     textAlign = TextAlign.Center
                 )
 
-                // Spring-sliding 3-Mode Segmented Switcher in refined obsidian-moss glass
+                // Spring-sliding 3-Mode Segmented Switcher in biophilic moss glass
                 Box(modifier = Modifier.padding(horizontal = 4.dp)) {
                     FoodLensSegmentedControl(
                         options = ScannerMode.entries,
@@ -448,19 +450,19 @@ fun BarcodeScannerScreen(
                             }
                         },
                         labelProvider = { it.label },
-                        trackColor = Color(0xFF141B17).copy(alpha = 0.90f),
+                        trackColor = semantic.overlaySurface.copy(alpha = 0.92f),
                         activeColor = MintAccent,
-                        activeTextColor = ForestDeep,
-                        inactiveTextColor = Color(0xFFAAB5AF),
+                        activeTextColor = semantic.onHeroAccent,
+                        inactiveTextColor = semantic.overlayMuted,
                         height = 44.dp
                     )
                 }
 
                 // Bottom Double-Bezel Dark Action Tray
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = Color(0xFF101512).copy(alpha = 0.90f),
-                    border = BorderStroke(0.75.dp, Color(0xFF232E28)),
+                    shape = RoundedCornerShape(28.dp),
+                    color = semantic.overlaySurface.copy(alpha = 0.92f),
+                    border = BorderStroke(0.75.dp, semantic.overlayBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -480,8 +482,8 @@ fun BarcodeScannerScreen(
                             },
                             interactionSource = galleryInteraction,
                             shape = CircleShape,
-                            color = Color(0xFF1A221D),
-                            border = BorderStroke(0.75.dp, Color(0xFF28352E)),
+                            color = semantic.overlaySurfaceElevated,
+                            border = BorderStroke(0.75.dp, semantic.overlayBorderElevated),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -495,13 +497,13 @@ fun BarcodeScannerScreen(
                                 Icon(
                                     Icons.Outlined.PhotoLibrary,
                                     contentDescription = null,
-                                    tint = Color(0xFFEEF2F0),
+                                    tint = semantic.overlayContent,
                                     modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "Pick photo",
-                                    color = Color(0xFFEEF2F0),
+                                    color = semantic.overlayContent,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -657,6 +659,7 @@ private fun ScannerOverlayFrame() {
         label = "bracketPulse"
     )
 
+    val semantic = LocalFoodLensColors.current
     Canvas(
         modifier = Modifier
             .fillMaxSize()
@@ -667,7 +670,7 @@ private fun ScannerOverlayFrame() {
         val left = (size.width - frameWidth) / 2f
         val top = (size.height - frameHeight) / 2f - 52.dp.toPx()
 
-        drawRect(color = Color(0xFF070A08).copy(alpha = 0.56f))
+        drawRect(color = semantic.overlayBackdrop.copy(alpha = 0.56f))
 
         drawRoundRect(
             color = Color.Transparent,

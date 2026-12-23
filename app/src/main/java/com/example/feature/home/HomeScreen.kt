@@ -88,6 +88,7 @@ import com.example.core.designsystem.IconEmerald
 import com.example.core.designsystem.IconRose
 import com.example.core.designsystem.IslandPrimaryButton
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MicroLabelStyle
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.ThemeToggleButton
 import com.example.core.designsystem.gradePlainDescription
@@ -697,10 +698,7 @@ private fun HomeEditorialHeader(
                     )
                     Text(
                         text = dateLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
+                        style = MicroLabelStyle,
                         color = semantic.mutedText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -781,10 +779,7 @@ private fun HomeDailyHubHeader(
                 ) {
                     Text(
                         text = streakLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        ).tabular(),
+                        style = MicroLabelStyle.tabular(),
                         color = MaterialTheme.colorScheme.secondary,
                         maxLines = 1
                     )
@@ -796,9 +791,7 @@ private fun HomeDailyHubHeader(
                     )
                     Text(
                         text = dateShort,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp
-                        ),
+                        style = MicroLabelStyle,
                         color = semantic.mutedText,
                         maxLines = 1
                     )
@@ -911,7 +904,7 @@ internal fun GradeScorePill(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.1.sp
             ).tabular(),
-            color = Color.White,
+            color = LocalFoodLensColors.current.onNutriScore,
             maxLines = 1
         )
     }
@@ -1179,16 +1172,13 @@ private fun SheetMacroPill(
             )
             Text(
                 text = if (value == "—") "—" else "$value$unit",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                ).tabular(),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold).tabular(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                style = MicroLabelStyle,
                 color = semantic.mutedText,
                 maxLines = 1
             )

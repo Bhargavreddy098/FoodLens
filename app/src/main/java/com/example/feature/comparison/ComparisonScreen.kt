@@ -268,7 +268,7 @@ fun ComparisonScreen(
                                     BreathingIconBadge(
                                         icon = Icons.Outlined.AutoAwesome,
                                         tint = MintAccent,
-                                        lightContainer = Color.White.copy(alpha = 0.15f),
+                                        lightContainer = semantic.overlayGlass,
                                         size = 38.dp
                                     )
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -297,7 +297,7 @@ fun ComparisonScreen(
                                             color = if (semantic.isDark) {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             } else {
-                                                Color.White.copy(alpha = 0.9f)
+                                                semantic.onHeroInk.copy(alpha = 0.92f)
                                             }
                                         )
                                     }

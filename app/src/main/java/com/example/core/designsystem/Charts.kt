@@ -125,6 +125,7 @@ fun FoodLensScoreRing(
     val trackColor = trackColorOverride ?: MaterialTheme.colorScheme.surfaceContainer
     val valueColor = valueColorOverride ?: if (score != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     val captionColor = captionColorOverride ?: LocalFoodLensColors.current.mutedText
+    val tipDotColor = LocalFoodLensColors.current.onNutriScore
     val desc = if (score != null) "Health score $score out of 100, $label" else "Health score unavailable"
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -185,7 +186,7 @@ fun FoodLensScoreRing(
                 val tipX = center.x + radius * cos(angleRad).toFloat()
                 val tipY = center.y + radius * sin(angleRad).toFloat()
                 drawCircle(
-                    color = Color.White,
+                    color = tipDotColor,
                     radius = strokePx * 0.34f,
                     center = Offset(tipX, tipY)
                 )
@@ -196,7 +197,7 @@ fun FoodLensScoreRing(
             Text(
                 text = if (score != null) "$animatedNumber" else "—",
                 style = (if (size >= 90.dp) {
-                    MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 28.sp)
+                    MaterialTheme.typography.headlineLarge
                 } else {
                     MaterialTheme.typography.titleMedium
                 }).tabular(),
@@ -206,7 +207,7 @@ fun FoodLensScoreRing(
             if (showCaption) {
                 Text(
                     text = if (score != null) captionText else label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MicroLabelStyle,
                     color = captionColor,
                     maxLines = 1
                 )
@@ -307,7 +308,7 @@ fun MacroStackedBar(
                         modifier = Modifier
                             .weight(proteinCal.toFloat())
                             .height(8.dp)
-                            .background(NutriScoreB)
+                            .background(LocalFoodLensColors.current.earthAccent)
                     )
                 }
             }
@@ -319,7 +320,7 @@ fun MacroStackedBar(
         ) {
             StackedLegendDot("Fat $fatPct%", if (LocalFoodLensColors.current.isDark) MintPrimaryDark else MacroFatColor)
             StackedLegendDot("Carbs $carbsPct%", MaterialTheme.colorScheme.secondary)
-            StackedLegendDot("Protein $proteinPct%", NutriScoreB)
+            StackedLegendDot("Protein $proteinPct%", LocalFoodLensColors.current.earthAccent)
         }
     }
 }
@@ -372,7 +373,7 @@ fun MacroDonutChart(
     val centerKcal = facts.energyKcal?.roundToInt() ?: totalMacroKcal.roundToInt()
     val fatColor = if (LocalFoodLensColors.current.isDark) MintPrimaryDark else MacroFatColor
     val carbsColor = MaterialTheme.colorScheme.secondary
-    val proteinColor = NutriScoreB
+    val proteinColor = LocalFoodLensColors.current.earthAccent
 
     Row(
         modifier = modifier.fillMaxWidth(),

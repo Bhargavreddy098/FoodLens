@@ -56,7 +56,7 @@ val MonoEyebrowStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = 11.5.sp,
     lineHeight = 15.sp,
-    letterSpacing = 0.25.sp
+    letterSpacing = 0.2.sp
 )
 
 /** Crisp tabular numeric style for scores, timestamps, and macro values. */
@@ -297,13 +297,13 @@ fun InteractiveScannerIllustration(
         label = "cardFloat"
     )
 
-    val auraOuter = if (semantic.isDark) MintAccent.copy(alpha = 0.05f) else SurfaceTrayLight.copy(alpha = 0.72f)
-    val auraInner = if (semantic.isDark) MintAccent.copy(alpha = 0.10f) else MintWashLight
-    val cardColor = if (semantic.isDark) SurfaceHighDark else Color.White
-    val cardBorder = if (semantic.isDark) BorderDark else BorderLight
-    val bracketColor = if (semantic.isDark) MintPrimaryDark else ForestPrimary
-    val barColor = if (semantic.isDark) SurfaceHighestDark else SurfaceContainerLight
-    val accentBarColor = if (semantic.isDark) MintAccent else EmeraldSecondary
+    val auraOuter = if (semantic.isDark) MintAccent.copy(alpha = 0.06f) else semantic.traySurface.copy(alpha = 0.78f)
+    val auraInner = if (semantic.isDark) MintAccent.copy(alpha = 0.12f) else MaterialTheme.colorScheme.secondaryContainer
+    val cardColor = MaterialTheme.colorScheme.surface
+    val cardBorder = semantic.subtleBorder
+    val bracketColor = MaterialTheme.colorScheme.primary
+    val barColor = MaterialTheme.colorScheme.surfaceContainer
+    val accentBarColor = MaterialTheme.colorScheme.secondary
 
     Box(
         modifier = modifier
@@ -333,7 +333,7 @@ fun InteractiveScannerIllustration(
             val top = cy - ch / 2f + fy
 
             drawRoundRect(
-                color = Color.Black.copy(alpha = if (semantic.isDark) 0.25f else 0.05f),
+                color = semantic.cardShadow.copy(alpha = if (semantic.isDark) 0.55f else 0.7f),
                 topLeft = Offset(left + 1.dp.toPx(), top + 5.dp.toPx()),
                 size = Size(cw, ch),
                 cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
@@ -396,10 +396,12 @@ fun EmptyCompareIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 148.dp)
         animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "cmpDy"
     )
-    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.08f) else MintWashLight
-    val cardBg = if (semantic.isDark) SurfaceHighDark else Color.White
-    val border = if (semantic.isDark) BorderDark else BorderLight
-    val barBg = if (semantic.isDark) SurfaceHighestDark else SurfaceContainerLight
+    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.09f) else MaterialTheme.colorScheme.secondaryContainer
+    val cardBg = MaterialTheme.colorScheme.surface
+    val border = semantic.subtleBorder
+    val barBg = MaterialTheme.colorScheme.surfaceContainer
+    val badgeBg = MaterialTheme.colorScheme.primary
+    val badgeFg = MaterialTheme.colorScheme.onPrimary
 
     Canvas(modifier = modifier.size(sizeDp)) {
         val cx = size.width / 2f; val cy = size.height / 2f
@@ -424,8 +426,8 @@ fun EmptyCompareIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 148.dp)
         drawRoundRect(barBg, Offset(rX + 7.dp.toPx(), rY + 36.dp.toPx()), Size((cw - 14.dp.toPx()) * 0.88f, 5.dp.toPx()), CornerRadius(2.5.dp.toPx()))
         drawRoundRect(barBg, Offset(rX + 7.dp.toPx(), rY + 46.dp.toPx()), Size((cw - 14.dp.toPx()) * 0.56f, 5.dp.toPx()), CornerRadius(2.5.dp.toPx()))
 
-        drawCircle(if (semantic.isDark) MintAccent else ForestPrimary, radius = 12.dp.toPx(), center = Offset(cx, cy))
-        val dotC = if (semantic.isDark) ForestDeep else Color.White
+        drawCircle(badgeBg, radius = 12.dp.toPx(), center = Offset(cx, cy))
+        val dotC = badgeFg
         drawLine(dotC, Offset(cx - 5.dp.toPx(), cy - 2.dp.toPx()), Offset(cx + 5.dp.toPx(), cy - 2.dp.toPx()), 1.8.dp.toPx(), StrokeCap.Round)
         drawLine(dotC, Offset(cx - 5.dp.toPx(), cy + 2.dp.toPx()), Offset(cx + 5.dp.toPx(), cy + 2.dp.toPx()), 1.8.dp.toPx(), StrokeCap.Round)
     }
@@ -445,10 +447,10 @@ fun EmptyFavoritesIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 144.d
         animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "heartScale"
     )
-    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.08f) else MintWashLight
-    val cardBg = if (semantic.isDark) SurfaceHighDark else Color.White
-    val border = if (semantic.isDark) BorderDark else BorderLight
-    val accent = if (semantic.isDark) MintAccent else ForestPrimary
+    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.09f) else MaterialTheme.colorScheme.secondaryContainer
+    val cardBg = MaterialTheme.colorScheme.surface
+    val border = semantic.subtleBorder
+    val accent = MaterialTheme.colorScheme.primary
 
     Canvas(modifier = modifier.size(sizeDp)) {
         val cx = size.width / 2f; val cy = size.height / 2f
@@ -486,10 +488,10 @@ fun EmptySearchIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 128.dp) 
         animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "lensDx"
     )
-    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.07f) else SurfaceTrayLight.copy(alpha = 0.8f)
-    val cardBg = if (semantic.isDark) SurfaceHighDark else Color.White
-    val barBg = if (semantic.isDark) SurfaceHighestDark else SurfaceContainerLight
-    val lensColor = if (semantic.isDark) MintPrimaryDark else ForestPrimary
+    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.08f) else semantic.traySurface.copy(alpha = 0.85f)
+    val cardBg = MaterialTheme.colorScheme.surface
+    val barBg = MaterialTheme.colorScheme.surfaceContainer
+    val lensColor = MaterialTheme.colorScheme.primary
 
     Canvas(modifier = modifier.size(sizeDp)) {
         val cx = size.width / 2f; val cy = size.height / 2f
@@ -523,8 +525,10 @@ fun BetterSwapIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 136.dp) {
         animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "swapShift"
     )
-    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.08f) else MintWashLight
-    val cardBg = if (semantic.isDark) SurfaceHighDark else Color.White
+    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.09f) else MaterialTheme.colorScheme.secondaryContainer
+    val cardBg = MaterialTheme.colorScheme.surface
+    val badgeBg = MaterialTheme.colorScheme.primary
+    val badgeFg = MaterialTheme.colorScheme.onPrimary
 
     Canvas(modifier = modifier.size(sizeDp)) {
         val dx = if (reducedMotion) 0f else shift.dp.toPx()
@@ -536,8 +540,8 @@ fun BetterSwapIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 136.dp) {
         drawRoundRect(cardBg, Offset(cx + 8.dp.toPx() - dx, cy - ch / 2f - 6.dp.toPx()), Size(cw, ch), CornerRadius(10.dp.toPx()))
         drawRoundRect(EmeraldSecondary, Offset(cx + 8.dp.toPx() - dx, cy - ch / 2f - 6.dp.toPx()), Size(cw, ch), CornerRadius(10.dp.toPx()), style = Stroke(1.3.dp.toPx()))
         drawRoundRect(NutriScoreA, Offset(cx + 14.dp.toPx() - dx, cy - ch / 2f + 1.dp.toPx()), Size(16.dp.toPx(), 10.dp.toPx()), CornerRadius(4.dp.toPx()))
-        drawCircle(if (semantic.isDark) MintAccent else ForestPrimary, radius = 11.dp.toPx(), center = Offset(cx, cy))
-        val c = if (semantic.isDark) ForestDeep else Color.White
+        drawCircle(badgeBg, radius = 11.dp.toPx(), center = Offset(cx, cy))
+        val c = badgeFg
         drawLine(c, Offset(cx - 4.5.dp.toPx(), cy), Offset(cx + 4.dp.toPx(), cy), 1.8.dp.toPx(), StrokeCap.Round)
         drawLine(c, Offset(cx + 0.5.dp.toPx(), cy - 3.5.dp.toPx()), Offset(cx + 4.5.dp.toPx(), cy), 1.8.dp.toPx(), StrokeCap.Round)
         drawLine(c, Offset(cx + 0.5.dp.toPx(), cy + 3.5.dp.toPx()), Offset(cx + 4.5.dp.toPx(), cy), 1.8.dp.toPx(), StrokeCap.Round)
@@ -550,9 +554,9 @@ fun BetterSwapIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 136.dp) {
 @Composable
 fun PrivacyShieldIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 56.dp) {
     val semantic = LocalFoodLensColors.current
-    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.14f) else MintSoft.copy(alpha = 0.7f)
-    val shieldColor = if (semantic.isDark) MintAccent else ForestPrimary
-    val checkColor = if (semantic.isDark) ForestDeep else Color.White
+    val aura = if (semantic.isDark) MintAccent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+    val shieldColor = MaterialTheme.colorScheme.primary
+    val checkColor = MaterialTheme.colorScheme.onPrimary
 
     Canvas(modifier = modifier.size(sizeDp)) {
         val cx = size.width / 2f; val cy = size.height / 2f
@@ -582,9 +586,10 @@ fun PrivacyShieldIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 56.dp)
 @Composable
 fun NotFoundIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 140.dp) {
     val semantic = LocalFoodLensColors.current
-    val aura = if (semantic.isDark) IconAmber.copy(alpha = 0.12f) else TagAmberBg.copy(alpha = 0.85f)
-    val cardBg = if (semantic.isDark) SurfaceHighDark else Color.White
-    val border = if (semantic.isDark) BorderDark else Color(0xFFE0D4C0)
+    val aura = semantic.amberContainer.copy(alpha = if (semantic.isDark) 0.55f else 0.90f)
+    val cardBg = MaterialTheme.colorScheme.surface
+    val border = semantic.subtleBorder
+    val warnColor = semantic.amber
 
     Canvas(modifier = modifier.size(sizeDp)) {
         val cx = size.width / 2f; val cy = size.height / 2f
@@ -592,14 +597,14 @@ fun NotFoundIllustration(modifier: Modifier = Modifier, sizeDp: Dp = 140.dp) {
         val cw = size.width * 0.46f; val ch = size.height * 0.48f
         drawRoundRect(cardBg, Offset(cx - cw / 2f, cy - ch / 2f), Size(cw, ch), CornerRadius(14.dp.toPx()))
         drawRoundRect(border, Offset(cx - cw / 2f, cy - ch / 2f), Size(cw, ch), CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx()))
-        drawCircle(IconAmber.copy(alpha = 0.16f), radius = 16.dp.toPx(), center = Offset(cx, cy - 4.dp.toPx()))
-        drawCircle(IconAmber, radius = 2.4.dp.toPx(), center = Offset(cx, cy + 5.dp.toPx()))
+        drawCircle(warnColor.copy(alpha = 0.16f), radius = 16.dp.toPx(), center = Offset(cx, cy - 4.dp.toPx()))
+        drawCircle(warnColor, radius = 2.4.dp.toPx(), center = Offset(cx, cy + 5.dp.toPx()))
         val qPath = Path().apply {
             moveTo(cx - 4.5.dp.toPx(), cy - 9.dp.toPx())
             cubicTo(cx - 4.5.dp.toPx(), cy - 15.dp.toPx(), cx + 5.dp.toPx(), cy - 15.dp.toPx(), cx + 5.dp.toPx(), cy - 9.dp.toPx())
             cubicTo(cx + 5.dp.toPx(), cy - 5.dp.toPx(), cx, cy - 4.dp.toPx(), cx, cy - 0.5.dp.toPx())
         }
-        drawPath(qPath, IconAmber, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(qPath, warnColor, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
         drawRoundRect(border, Offset(cx - cw * 0.26f, cy + ch * 0.26f), Size(cw * 0.52f, 4.5.dp.toPx()), CornerRadius(2.25.dp.toPx()))
     }
 }

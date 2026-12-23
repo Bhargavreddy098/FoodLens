@@ -242,14 +242,14 @@ fun DiscoverScreen(
                                         Icon(
                                             Icons.Outlined.QrCodeScanner,
                                             contentDescription = null,
-                                            tint = Color(0xFF08241B),
+                                            tint = semantic.onHeroAccent,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
                                             text = "Start checking",
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF08241B)
+                                            color = semantic.onHeroAccent
                                         )
                                     }
                                 }
@@ -261,7 +261,7 @@ fun DiscoverScreen(
                                 modifier = Modifier
                                     .size(92.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+                                    .border(0.75.dp, semantic.overlayGlassBorder, RoundedCornerShape(16.dp))
                             )
                         }
                     }
@@ -347,7 +347,7 @@ fun DiscoverScreen(
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     style = MaterialTheme.typography.labelSmall.tabular(),
                                                     fontWeight = FontWeight.Bold,
-                                                    color = Color.White
+                                                    color = semantic.onNutriScore
                                                 )
                                             }
                                         }
