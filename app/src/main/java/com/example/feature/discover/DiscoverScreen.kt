@@ -54,7 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
-import com.example.core.designsystem.FoodLensWordmark
+import com.example.core.designsystem.DecorativeCornerGlow
+import com.example.core.designsystem.FoodLensBrandMark
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
@@ -65,12 +66,14 @@ import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
+import com.example.core.designsystem.MonoEyebrowStyle
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.TagBlueBg
 import com.example.core.designsystem.TagCyanBg
 import com.example.core.designsystem.TagGreenBg
 import com.example.core.designsystem.TagPurpleBg
 import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.nutriScoreColor
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.staggeredEntrance
@@ -158,7 +161,12 @@ fun DiscoverScreen(
                             contentDescription = "Back",
                             onClick = onBack
                         )
-                        FoodLensWordmark(label = "Explore")
+                        FoodLensBrandMark(size = 34.dp)
+                        Text(
+                            text = "Explore",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -211,82 +219,88 @@ fun DiscoverScreen(
                 val haptic = LocalHapticFeedback.current
                 val startInteraction = remember { MutableInteractionSource() }
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = semantic.heroInk,
                     border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
                     modifier = Modifier
                         .fillMaxWidth()
                         .staggeredEntrance(0)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Box {
+                        DecorativeCornerGlow(
+                            color = MintAccent,
+                            alpha = if (semantic.isDark) 0.10f else 0.16f,
+                            modifier = Modifier.matchParentSize()
+                        )
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                text = "KITCHEN CHECK",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (semantic.isDark) MintAccent else MintSoft
-                            )
-                            Text(
-                                text = "Check what's in your pantry",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = semantic.onHeroInk
-                            )
-                            Text(
-                                text = "Scan a few everyday foods for a quick, plain-English health check.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (semantic.isDark) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MintSoft.copy(alpha = 0.9f)
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Surface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onScanClick()
-                                },
-                                interactionSource = startInteraction,
-                                modifier = Modifier.pressScale(startInteraction, pressedScale = 0.94f),
-                                shape = CircleShape,
-                                color = MintAccent
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                Text(
+                                    text = "KITCHEN CHECK",
+                                    style = MonoEyebrowStyle,
+                                    color = if (semantic.isDark) MintAccent else MintSoft
+                                )
+                                Text(
+                                    text = "Check what's in your pantry",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = semantic.onHeroInk
+                                )
+                                Text(
+                                    text = "Scan a few everyday foods for a quick, plain-English health check.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (semantic.isDark) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MintSoft.copy(alpha = 0.9f)
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Surface(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onScanClick()
+                                    },
+                                    interactionSource = startInteraction,
+                                    modifier = Modifier.pressScale(startInteraction, pressedScale = 0.94f),
+                                    shape = CircleShape,
+                                    color = MintAccent
                                 ) {
-                                    Icon(
-                                        Icons.Outlined.QrCodeScanner,
-                                        contentDescription = null,
-                                        tint = Color(0xFF022C22),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Start checking",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF022C22)
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.QrCodeScanner,
+                                            contentDescription = null,
+                                            tint = Color(0xFF022C22),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "Start checking",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF022C22)
+                                        )
+                                    }
                                 }
                             }
+                            Image(
+                                painter = painterResource(id = R.drawable.img_onboarding_scan),
+                                contentDescription = "Scan food illustration",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
+                            )
                         }
-                        Image(
-                            painter = painterResource(id = R.drawable.img_onboarding_scan),
-                            contentDescription = "Scan food illustration",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(92.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .border(0.5.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
-                        )
                     }
                 }
             }
@@ -523,20 +537,14 @@ private fun ColorfulCollectionCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
+            TonalIconBadge(
+                icon = icon,
+                tint = iconTint,
+                lightContainer = iconBg,
+                size = 42.dp,
+                iconSize = 21.dp,
+                cornerRadius = 12.dp
+            )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,

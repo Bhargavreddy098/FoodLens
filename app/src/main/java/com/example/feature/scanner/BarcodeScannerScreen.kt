@@ -96,6 +96,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.core.designsystem.InteractiveScannerIllustration
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
@@ -237,21 +238,8 @@ fun BarcodeScannerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CameraAlt,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(22.dp))
+                InteractiveScannerIllustration(onTap = { permissionLauncher.launch(Manifest.permission.CAMERA) })
+                Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = "Allow camera access",
                     style = MaterialTheme.typography.headlineMedium,

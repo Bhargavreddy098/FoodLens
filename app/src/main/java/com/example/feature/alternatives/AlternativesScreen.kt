@@ -46,14 +46,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.common.UiState
+import com.example.core.designsystem.BetterSwapIllustration
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.IconEmerald
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MonoEyebrowStyle
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.PulsingDotsIndicator
 import com.example.core.designsystem.QualityScorePill
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.staggeredEntrance
 import com.example.domain.model.AlternativeSuggestion
 import com.example.domain.nutrition.NutritionAnalysisEngine
@@ -127,15 +132,7 @@ fun AlternativesScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.padding(28.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(semantic.mintContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
-                            }
+                            BetterSwapIllustration()
                             Text(
                                 text = stringResource(R.string.alternatives_empty),
                                 textAlign = TextAlign.Center,
@@ -153,16 +150,30 @@ fun AlternativesScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(semantic.mintContainer.copy(alpha = 0.5f))
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(semantic.mintContainer.copy(alpha = 0.55f))
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    EyebrowLabel(
-                                        text = state.data.first().categoryMatched,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        TonalIconBadge(
+                                            icon = Icons.Outlined.SwapHoriz,
+                                            tint = IconEmerald,
+                                            lightContainer = TagGreenBg,
+                                            size = 28.dp,
+                                            iconSize = 16.dp,
+                                            cornerRadius = 8.dp
+                                        )
+                                        Text(
+                                            text = state.data.first().categoryMatched.uppercase(),
+                                            style = MonoEyebrowStyle,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Text(
                                         text = "Similar shelf",
                                         style = MaterialTheme.typography.labelSmall,

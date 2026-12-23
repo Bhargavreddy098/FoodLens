@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.common.UiState
+import com.example.core.designsystem.FoodLensBrandMark
 import com.example.core.designsystem.IconAmber
 import com.example.core.designsystem.IconBlue
 import com.example.core.designsystem.IconEmerald

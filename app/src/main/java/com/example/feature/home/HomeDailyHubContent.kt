@@ -69,7 +69,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.core.designsystem.AnimatedScoreNumeral
+import com.example.core.designsystem.BreathingIconBadge
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.InteractiveScannerIllustration
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.ForestDeep
 import com.example.core.designsystem.ForestPrimary

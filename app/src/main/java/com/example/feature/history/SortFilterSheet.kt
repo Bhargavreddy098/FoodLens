@@ -53,7 +53,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.IconAmber
+import com.example.core.designsystem.IconBlue
+import com.example.core.designsystem.IconEmerald
+import com.example.core.designsystem.IconPurple
+import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MonoEyebrowStyle
+import com.example.core.designsystem.TagAmberBg
+import com.example.core.designsystem.TagBlueBg
+import com.example.core.designsystem.TagCyanBg
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TagPurpleBg
+import com.example.core.designsystem.TonalIconBadge
 
 enum class SortAttribute(val label: String, val icon: ImageVector) {
     SCORE("Health score", Icons.Outlined.Verified),
@@ -199,11 +211,20 @@ fun SortFilterBottomSheet(
                     GroupedListSection {
                         SortAttribute.entries.forEachIndexed { idx, attr ->
                             val selected = draft.sortBy == attr
+                            val (attrTint, attrBg) = when (attr) {
+                                SortAttribute.SCORE -> IconEmerald to TagGreenBg
+                                SortAttribute.GRADE -> IconBlue to TagBlueBg
+                                SortAttribute.PROCESSING -> IconEmerald to TagGreenBg
+                                SortAttribute.PROTEIN -> IconPurple to TagPurpleBg
+                                SortAttribute.SUGAR -> IconSky to TagCyanBg
+                                SortAttribute.DATE -> IconAmber to TagAmberBg
+                                SortAttribute.NAME -> IconBlue to TagBlueBg
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { draft = draft.copy(sortBy = attr) }
-                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -211,34 +232,18 @@ fun SortFilterBottomSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(
-                                                if (selected) {
-                                                    MaterialTheme.colorScheme.secondaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.surfaceContainer
-                                                }
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = attr.icon,
-                                            contentDescription = null,
-                                            tint = if (selected) {
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                                    TonalIconBadge(
+                                        icon = attr.icon,
+                                        tint = attrTint,
+                                        lightContainer = attrBg,
+                                        size = 34.dp,
+                                        iconSize = 17.dp,
+                                        cornerRadius = 10.dp
+                                    )
                                     Text(
                                         text = attr.label,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }

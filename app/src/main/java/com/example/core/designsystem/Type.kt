@@ -25,38 +25,38 @@ val InterFont = FontFamily(
 val FoodLensTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = PlusJakartaSans,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 32.sp,
         lineHeight = 36.sp,
-        letterSpacing = (-0.8).sp
+        letterSpacing = (-0.95).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = PlusJakartaSans,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 26.sp,
         lineHeight = 31.sp,
-        letterSpacing = (-0.6).sp
+        letterSpacing = (-0.65).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = PlusJakartaSans,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 21.sp,
         lineHeight = 26.sp,
-        letterSpacing = (-0.4).sp
+        letterSpacing = (-0.45).sp
     ),
     titleLarge = TextStyle(
         fontFamily = PlusJakartaSans,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 18.sp,
         lineHeight = 23.sp,
-        letterSpacing = (-0.3).sp
+        letterSpacing = (-0.35).sp
     ),
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
-        letterSpacing = (-0.2).sp
+        letterSpacing = (-0.22).sp
     ),
     titleSmall = TextStyle(
         fontFamily = InterFont,

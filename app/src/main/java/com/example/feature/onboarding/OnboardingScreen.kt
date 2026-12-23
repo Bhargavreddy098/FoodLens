@@ -37,12 +37,17 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,7 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -65,13 +72,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
-import com.example.core.designsystem.EyebrowLabel
+import com.example.core.designsystem.FoodLensBrandMark
 import com.example.core.designsystem.FoodLensMotion
-import com.example.core.designsystem.FoodLensWordmark
+import com.example.core.designsystem.IconBlue
+import com.example.core.designsystem.IconEmerald
+import com.example.core.designsystem.IconPurple
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MintSoft
+import com.example.core.designsystem.MonoEyebrowStyle
 import com.example.core.designsystem.PulsingDotsIndicator
+import com.example.core.designsystem.TagBlueBg
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TagPurpleBg
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.designsystem.staggeredEntrance
@@ -83,7 +99,10 @@ private data class OnboardingPage(
     val stepLabel: String,
     val imageRes: Int,
     val titleRes: Int,
-    val bodyRes: Int
+    val bodyRes: Int,
+    val icon: ImageVector,
+    val tint: Color,
+    val lightBg: Color
 )
 
 @Composable
@@ -93,9 +112,9 @@ fun OnboardingScreen(
 ) {
     val pages = remember {
         listOf(
-            OnboardingPage("Step 1 of 3", R.drawable.img_onboarding_scan, R.string.onboarding_title_1, R.string.onboarding_body_1),
-            OnboardingPage("Step 2 of 3", R.drawable.img_onboarding_ingredients, R.string.onboarding_title_2, R.string.onboarding_body_2),
-            OnboardingPage("Step 3 of 3", R.drawable.img_onboarding_compare, R.string.onboarding_title_3, R.string.onboarding_body_3)
+            OnboardingPage("01 / 03 · SCAN", R.drawable.img_onboarding_scan, R.string.onboarding_title_1, R.string.onboarding_body_1, Icons.Outlined.QrCodeScanner, IconEmerald, TagGreenBg),
+            OnboardingPage("02 / 03 · UNDERSTAND", R.drawable.img_onboarding_ingredients, R.string.onboarding_title_2, R.string.onboarding_body_2, Icons.Outlined.Science, IconPurple, TagPurpleBg),
+            OnboardingPage("03 / 03 · COMPARE", R.drawable.img_onboarding_compare, R.string.onboarding_title_3, R.string.onboarding_body_3, Icons.Outlined.CompareArrows, IconBlue, TagBlueBg)
         )
     }
     val pagerState = rememberPagerState(pageCount = { pages.size })
@@ -143,7 +162,20 @@ fun OnboardingScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FoodLensWordmark()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FoodLensBrandMark(size = 36.dp)
+                        Text(
+                            text = "FoodLens",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                letterSpacing = (-0.4).sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
                     TextButton(
                         onClick = onFinished,
                         modifier = Modifier.testTag("skip_onboarding_button")
@@ -178,46 +210,86 @@ fun OnboardingScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = page.imageRes),
-                            contentDescription = stringResource(page.titleRes),
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(220.dp)
+                                .height(248.dp)
                                 .graphicsLayer {
                                     scaleX = cardScale
                                     scaleY = cardScale
                                     translationY = if (reducedMotion) 0f else idleFloatY * density
-                                }
-                                .clip(RoundedCornerShape(18.dp))
-                                .border(0.5.dp, semantic.subtleBorder, RoundedCornerShape(18.dp))
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(236.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (semantic.isDark) page.tint.copy(alpha = 0.14f)
+                                        else MintSoft.copy(alpha = 0.55f)
+                                    )
+                            )
+                            Image(
+                                painter = painterResource(id = page.imageRes),
+                                contentDescription = stringResource(page.titleRes),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(232.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .border(0.75.dp, semantic.subtleBorder, RoundedCornerShape(22.dp))
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(26.dp))
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .graphicsLayer { translationX = textShiftX * density }
                                 .staggeredEntrance(0, offsetYDp = 12f)
                         ) {
-                            EyebrowLabel(
-                                text = page.stepLabel,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = if (semantic.isDark) page.tint.copy(alpha = 0.16f) else page.lightBg,
+                                border = BorderStroke(0.5.dp, page.tint.copy(alpha = if (semantic.isDark) 0.3f else 0.18f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = page.icon,
+                                        contentDescription = null,
+                                        tint = page.tint,
+                                        modifier = Modifier.size(13.5.dp)
+                                    )
+                                    Text(
+                                        text = page.stepLabel,
+                                        style = MonoEyebrowStyle,
+                                        color = if (semantic.isDark) page.tint else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = stringResource(page.titleRes),
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = 24.sp,
+                                    lineHeight = 29.sp,
+                                    letterSpacing = (-0.55).sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(page.bodyRes),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 8.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp)
                             )
                         }
                     }

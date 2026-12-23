@@ -60,12 +60,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.EmptySearchIllustration
 import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
+import com.example.core.designsystem.InteractiveScannerIllustration
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MonoTelemetryStyle
 import com.example.core.designsystem.NovaBadge
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
@@ -370,7 +373,7 @@ fun HistoryScreen(
                 ) {
                     Text(
                         text = "${filtered.size} food${if (filtered.size == 1) "" else "s"}",
-                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        style = MonoTelemetryStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (filtered.isNotEmpty()) {
@@ -381,7 +384,7 @@ fun HistoryScreen(
                         if (summaryParts.isNotEmpty()) {
                             Text(
                                 text = summaryParts.joinToString(" · "),
-                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                style = MonoTelemetryStyle,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -400,12 +403,11 @@ fun HistoryScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.SearchOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(34.dp)
-                            )
+                            if (items.isEmpty()) {
+                                InteractiveScannerIllustration(onTap = {})
+                            } else {
+                                EmptySearchIllustration()
+                            }
                             Text(
                                 text = if (items.isEmpty()) "No foods scanned yet" else "No matching foods",
                                 style = MaterialTheme.typography.titleMedium,

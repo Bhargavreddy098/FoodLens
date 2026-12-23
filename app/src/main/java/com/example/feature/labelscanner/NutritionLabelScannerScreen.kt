@@ -64,8 +64,12 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.IconEmerald
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.PrivacyShieldIllustration
 import com.example.core.designsystem.PulsingDotsIndicator
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
@@ -303,13 +307,8 @@ fun NutritionLabelScannerScreen(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.Outlined.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        PrivacyShieldIllustration(sizeDp = 38.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = stringResource(R.string.label_scanner_privacy),
                             style = MaterialTheme.typography.bodySmall,

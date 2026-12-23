@@ -21,7 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,7 +54,15 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.IconEmerald
+import com.example.core.designsystem.IconPurple
+import com.example.core.designsystem.IconRose
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.PrivacyShieldIllustration
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TagPurpleBg
+import com.example.core.designsystem.TagRoseBg
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.staggeredEntrance
 import com.example.domain.model.UserDietaryPreferences
@@ -180,15 +190,10 @@ fun DietaryPreferencesScreen(
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        PrivacyShieldIllustration(sizeDp = 44.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "Optional and easy to change anytime. Your choices stay private and never change a food's grade. Always check the package label for allergies.",
                             style = MaterialTheme.typography.bodySmall,
@@ -203,7 +208,10 @@ fun DietaryPreferencesScreen(
                     label = "Dietary preferences",
                     options = DietOptions,
                     selected = dietary,
-                    onToggle = { key -> dietary = if (key in dietary) dietary - key else dietary + key }
+                    onToggle = { key -> dietary = if (key in dietary) dietary - key else dietary + key },
+                    headerIcon = Icons.Outlined.Eco,
+                    headerTint = IconEmerald,
+                    headerLightBg = TagGreenBg
                 )
             }
 
@@ -212,7 +220,10 @@ fun DietaryPreferencesScreen(
                     label = "Nutrition goals",
                     options = GoalOptions,
                     selected = goals,
-                    onToggle = { key -> goals = if (key in goals) goals - key else goals + key }
+                    onToggle = { key -> goals = if (key in goals) goals - key else goals + key },
+                    headerIcon = Icons.Outlined.FitnessCenter,
+                    headerTint = IconPurple,
+                    headerLightBg = TagPurpleBg
                 )
             }
 
@@ -222,7 +233,10 @@ fun DietaryPreferencesScreen(
                     options = AllergenOptions,
                     selected = allergens,
                     onToggle = { key -> allergens = if (key in allergens) allergens - key else allergens + key },
-                    isAlertTone = true
+                    isAlertTone = true,
+                    headerIcon = Icons.Outlined.WarningAmber,
+                    headerTint = IconRose,
+                    headerLightBg = TagRoseBg
                 )
             }
 
@@ -238,7 +252,10 @@ private fun PreferenceChipGroup(
     options: List<Pair<String, String>>,
     selected: Set<String>,
     onToggle: (String) -> Unit,
-    isAlertTone: Boolean = false
+    isAlertTone: Boolean = false,
+    headerIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    headerTint: androidx.compose.ui.graphics.Color,
+    headerLightBg: androidx.compose.ui.graphics.Color
 ) {
     val semantic = LocalFoodLensColors.current
     val haptic = LocalHapticFeedback.current
@@ -246,10 +263,21 @@ private fun PreferenceChipGroup(
         modifier = Modifier.staggeredEntrance(1),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        EyebrowLabel(
-            text = label,
-            modifier = Modifier.padding(start = 4.dp)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(start = 2.dp)
+        ) {
+            TonalIconBadge(
+                icon = headerIcon,
+                tint = headerTint,
+                lightContainer = headerLightBg,
+                size = 26.dp,
+                iconSize = 14.5.dp,
+                cornerRadius = 8.dp
+            )
+            EyebrowLabel(text = label)
+        }
         FoodLensCard {
             FlowRow(
                 modifier = Modifier

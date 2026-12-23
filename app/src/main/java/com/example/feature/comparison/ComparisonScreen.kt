@@ -49,17 +49,24 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.designsystem.BreathingIconBadge
+import com.example.core.designsystem.DecorativeCornerGlow
+import com.example.core.designsystem.EmptyCompareIllustration
 import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
+import com.example.core.designsystem.IconEmerald
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
+import com.example.core.designsystem.MonoEyebrowStyle
+import com.example.core.designsystem.MonoTelemetryStyle
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.NutriScoreC
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.TagGreenBg
 import com.example.core.designsystem.ThemeToggleButton
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.processingPlainLabel
@@ -312,33 +319,36 @@ fun ComparisonScreen(
                     // 3. Deep Forest Verdict Card
                     item {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = semantic.heroInk,
                             border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .staggeredEntrance(3)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = MintAccent,
-                                    modifier = Modifier
-                                        .padding(top = 2.dp)
-                                        .size(20.dp)
+                            Box {
+                                DecorativeCornerGlow(
+                                    color = MintAccent,
+                                    alpha = if (semantic.isDark) 0.10f else 0.14f,
+                                    modifier = Modifier.matchParentSize()
                                 )
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = "QUICK TAKEAWAY",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (semantic.isDark) MintAccent else MintSoft
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    BreathingIconBadge(
+                                        icon = Icons.Outlined.AutoAwesome,
+                                        tint = MintAccent,
+                                        lightContainer = Color.White.copy(alpha = 0.15f),
+                                        size = 38.dp
                                     )
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = "QUICK TAKEAWAY",
+                                            style = MonoEyebrowStyle,
+                                            color = if (semantic.isDark) MintAccent else MintSoft
+                                        )
                                     val winnerName = when {
                                         leftIsWinner -> left.name
                                         rightIsWinner -> right.name
@@ -363,6 +373,7 @@ fun ComparisonScreen(
                                         )
                                     }
                                 }
+                            }
                             }
                         }
                     }
@@ -415,12 +426,26 @@ fun ComparisonScreen(
                 if (recentItems.isEmpty()) {
                     item {
                         FoodLensCard(modifier = Modifier.staggeredEntrance(2)) {
-                            Text(
-                                text = "Scan two foods to see which one has less sugar, more protein, and fewer extras.",
-                                modifier = Modifier.padding(16.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                EmptyCompareIllustration()
+                                Text(
+                                    text = "Ready to compare",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Scan two foods to see which one has less sugar, more protein, and fewer extras.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
+                            }
                         }
                     }
                 } else {

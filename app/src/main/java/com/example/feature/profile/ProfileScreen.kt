@@ -71,9 +71,21 @@ import com.example.R
 import com.example.core.designsystem.FoodLensCard
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.IconAmber
+import com.example.core.designsystem.IconBlue
+import com.example.core.designsystem.IconEmerald
+import com.example.core.designsystem.IconPurple
+import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MonoEyebrowStyle
 import com.example.core.designsystem.PulsingDotsIndicator
+import com.example.core.designsystem.TagAmberBg
+import com.example.core.designsystem.TagBlueBg
+import com.example.core.designsystem.TagCyanBg
+import com.example.core.designsystem.TagGreenBg
+import com.example.core.designsystem.TagPurpleBg
 import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.designsystem.staggeredEntrance
@@ -455,8 +467,8 @@ fun ProfileScreen(
                             ) {
                                 TintedIconBadge(
                                     icon = Icons.Outlined.DarkMode,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    background = MaterialTheme.colorScheme.secondaryContainer
+                                    tint = IconPurple,
+                                    background = if (semantic.isDark) IconPurple.copy(alpha = 0.16f) else TagPurpleBg
                                 )
                                 Column {
                                     Text(
@@ -492,8 +504,8 @@ fun ProfileScreen(
                             ) {
                                 TintedIconBadge(
                                     icon = Icons.Outlined.Language,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    background = MaterialTheme.colorScheme.surfaceContainer
+                                    tint = IconBlue,
+                                    background = if (semantic.isDark) IconBlue.copy(alpha = 0.16f) else TagBlueBg
                                 )
                                 Column {
                                     Text(
@@ -517,8 +529,8 @@ fun ProfileScreen(
                         GroupedDivider(startIndent = 14.dp)
                         SettingsRow(
                             icon = Icons.Outlined.AutoAwesome,
-                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            iconBg = MaterialTheme.colorScheme.secondaryContainer,
+                            iconTint = IconEmerald,
+                            iconBg = if (semantic.isDark) IconEmerald.copy(alpha = 0.16f) else TagGreenBg,
                             title = "More diet goals",
                             subtitle = "Vegetarian, vegan, less sugar, or more protein",
                             onClick = onOpenDietaryPrefs
@@ -542,24 +554,24 @@ fun ProfileScreen(
                     GroupedListSection {
                         SettingsRow(
                             icon = Icons.Outlined.Description,
-                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                            iconTint = IconSky,
+                            iconBg = if (semantic.isDark) IconSky.copy(alpha = 0.16f) else TagCyanBg,
                             title = "Where food info comes from",
                             onClick = { onOpenAbout("sources") }
                         )
                         GroupedDivider(startIndent = 58.dp)
                         SettingsRow(
                             icon = Icons.Outlined.Science,
-                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                            iconTint = IconAmber,
+                            iconBg = if (semantic.isDark) IconAmber.copy(alpha = 0.16f) else TagAmberBg,
                             title = "How scores work",
                             onClick = { onOpenAbout("methodology") }
                         )
                         GroupedDivider(startIndent = 58.dp)
                         SettingsRow(
                             icon = Icons.Outlined.Shield,
-                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                            iconTint = IconEmerald,
+                            iconBg = if (semantic.isDark) IconEmerald.copy(alpha = 0.16f) else TagGreenBg,
                             title = "Privacy & permissions",
                             onClick = { onOpenAbout("privacy") }
                         )
@@ -750,15 +762,14 @@ private fun TintedIconBadge(
     tint: Color,
     background: Color
 ) {
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(background),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-    }
+    TonalIconBadge(
+        icon = icon,
+        tint = tint,
+        lightContainer = background,
+        size = 34.dp,
+        iconSize = 18.dp,
+        cornerRadius = 10.dp
+    )
 }
 
 @Composable

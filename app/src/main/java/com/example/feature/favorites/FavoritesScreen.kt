@@ -32,11 +32,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.EmptyFavoritesIllustration
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
+import com.example.core.designsystem.IconRose
 import com.example.core.designsystem.LocalFoodLensColors
+import com.example.core.designsystem.MonoTelemetryStyle
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
+import com.example.core.designsystem.TagRoseBg
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.FavoriteItem
@@ -56,17 +61,31 @@ fun FavoritesScreen(
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
     ) {
-        Column(modifier = Modifier.padding(top = 14.dp, bottom = 10.dp)) {
-            Text(
-                text = stringResource(R.string.favorites_title),
-                style = MaterialTheme.typography.headlineMedium
+        Row(
+            modifier = Modifier.padding(top = 14.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            TonalIconBadge(
+                icon = Icons.Rounded.Favorite,
+                tint = IconRose,
+                lightContainer = TagRoseBg,
+                size = 38.dp,
+                iconSize = 19.dp,
+                cornerRadius = 11.dp
             )
-            if (items.isNotEmpty()) {
+            Column {
                 Text(
-                    text = "${items.size} saved food${if (items.size == 1) "" else "s"}",
-                    style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(R.string.favorites_title),
+                    style = MaterialTheme.typography.headlineMedium
                 )
+                if (items.isNotEmpty()) {
+                    Text(
+                        text = "${items.size} saved food${if (items.size == 1) "" else "s"}",
+                        style = MonoTelemetryStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -79,20 +98,12 @@ fun FavoritesScreen(
                         .padding(28.dp)
                         .staggeredEntrance(0)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(semantic.negativeContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FavoriteBorder,
-                            contentDescription = null,
-                            tint = semantic.negative,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
+                    EmptyFavoritesIllustration()
+                    Text(
+                        text = "No saved foods yet",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                     Text(
                         text = stringResource(R.string.favorites_empty),
                         style = MaterialTheme.typography.bodyMedium,

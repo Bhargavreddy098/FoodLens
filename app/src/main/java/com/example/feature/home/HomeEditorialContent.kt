@@ -82,6 +82,8 @@ import com.example.R
 import com.example.core.common.UiState
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.InteractiveScannerIllustration
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.FoodLensScoreRing
 import com.example.core.designsystem.ForestDeep
 import com.example.core.designsystem.ForestPrimary

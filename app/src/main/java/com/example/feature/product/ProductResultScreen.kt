@@ -95,16 +95,21 @@ import com.example.core.designsystem.FoodLensScoreRing
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
+import com.example.core.designsystem.IconAmber
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MacroStackedBar
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
+import com.example.core.designsystem.MonoTelemetryStyle
+import com.example.core.designsystem.NotFoundIllustration
 import com.example.core.designsystem.NovaStepGraphic
 import com.example.core.designsystem.NutriScoreC
 import com.example.core.designsystem.NutriScoreScaleRow
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.PulsingDotsIndicator
+import com.example.core.designsystem.TagAmberBg
 import com.example.core.designsystem.ThemeToggleButton
+import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.gradePlainDescription
 import com.example.core.designsystem.nutriScoreColor
 import com.example.core.designsystem.pressScale
@@ -218,7 +223,7 @@ fun ProductResultScreen(
                                 )
                                 Text(
                                     text = barcode,
-                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                    style = MonoTelemetryStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -287,21 +292,8 @@ fun ProductResultScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(76.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Info,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(36.dp),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(18.dp))
+                            NotFoundIllustration()
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = "We couldn't find this food",
                                 style = MaterialTheme.typography.headlineMedium,
@@ -347,20 +339,14 @@ fun ProductResultScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(76.dp)
-                                    .clip(CircleShape)
-                                    .background(semantic.amberContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.WarningAmber,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(36.dp),
-                                    tint = semantic.amber
-                                )
-                            }
+                            TonalIconBadge(
+                                icon = Icons.Outlined.WarningAmber,
+                                tint = IconAmber,
+                                lightContainer = TagAmberBg,
+                                size = 76.dp,
+                                iconSize = 36.dp,
+                                cornerRadius = 22.dp
+                            )
                             Spacer(modifier = Modifier.height(18.dp))
                             Text("No internet connection", style = MaterialTheme.typography.headlineMedium)
                             Spacer(modifier = Modifier.height(8.dp))
