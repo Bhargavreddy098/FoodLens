@@ -80,32 +80,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.common.UiState
+import com.example.core.designsystem.DoubleBezelCard
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensHaptics
+import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.InteractiveScannerIllustration
-import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.FoodLensScoreRing
 import com.example.core.designsystem.ForestDeep
 import com.example.core.designsystem.ForestPrimary
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.IconAmber
-import com.example.core.designsystem.IconBlue
 import com.example.core.designsystem.IconEmerald
-import com.example.core.designsystem.IconPurple
 import com.example.core.designsystem.IconRose
-import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.PulsingDotsIndicator
-import com.example.core.designsystem.TagAmberBg
-import com.example.core.designsystem.TagBlueBg
-import com.example.core.designsystem.TagCyanBg
-import com.example.core.designsystem.TagGreenBg
-import com.example.core.designsystem.TagPurpleBg
-import com.example.core.designsystem.TagRoseBg
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.designsystem.staggeredEntrance
@@ -221,12 +214,10 @@ internal fun LazyListScope.homeEditorialItems(
                                     }
                                 }
                                 Text(
-                                    text = "LIVE",
+                                    text = "Live",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        letterSpacing = 0.8.sp,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
                                     ),
                                     color = if (semantic.isDark) MintAccent else MintSoft
                                 )
@@ -286,21 +277,25 @@ internal fun LazyListScope.homeEditorialItems(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TonalIconBadge(
-                                icon = Icons.Outlined.Inventory2,
-                                tint = IconBlue,
-                                lightContainer = TagBlueBg,
-                                size = 38.dp,
-                                iconSize = 20.dp,
-                                cornerRadius = 11.dp
-                            )
+                            Surface(
+                                modifier = Modifier.size(38.dp),
+                                shape = RoundedCornerShape(11.dp),
+                                color = semantic.surfaceLow,
+                                border = BorderStroke(0.5.dp, semantic.hairline)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Inventory2,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
                             Text(
                                 text = "${analytics.totalScans} item${if (analytics.totalScans == 1) "" else "s"}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 10.5.sp
-                                ).tabular(),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = semantic.mutedText
                             )
                         }
                         Row(
@@ -345,24 +340,18 @@ internal fun LazyListScope.homeEditorialItems(
                 EditorialUtilityChip(
                     icon = Icons.Outlined.Explore,
                     label = "Explore",
-                    tint = IconSky,
-                    lightBg = TagCyanBg,
                     onClick = onOpenDiscover,
                     modifier = Modifier.weight(1f)
                 )
                 EditorialUtilityChip(
                     icon = Icons.Outlined.BookmarkBorder,
                     label = "Saved",
-                    tint = IconPurple,
-                    lightBg = TagPurpleBg,
                     onClick = onViewAllFavorites,
                     modifier = Modifier.weight(1f)
                 )
                 EditorialUtilityChip(
                     icon = Icons.Outlined.QrCode2,
                     label = "Type code",
-                    tint = IconEmerald,
-                    lightBg = TagGreenBg,
                     onClick = onManualBarcodeClick,
                     modifier = Modifier
                         .weight(1f)
@@ -595,11 +584,8 @@ internal fun LazyListScope.homeEditorialItems(
                 if (recentItems.isNotEmpty()) {
                     Text(
                         text = "${filteredRecents.size} shown · tap to inspect",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.5.sp
-                        ).tabular(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = LocalFoodLensColors.current.mutedText
                     )
                 }
             }
@@ -680,14 +666,20 @@ internal fun LazyListScope.homeEditorialItems(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TonalIconBadge(
-                        icon = Icons.Outlined.SearchOff,
-                        tint = IconRose,
-                        lightContainer = TagRoseBg,
-                        size = 48.dp,
-                        iconSize = 24.dp,
-                        cornerRadius = 14.dp
-                    )
+                    Surface(
+                        modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = LocalFoodLensColors.current.surfaceLow
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.SearchOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                     Text(
                         text = "No matching scans",
                         style = MaterialTheme.typography.titleMedium,
@@ -770,11 +762,8 @@ internal fun LazyListScope.homeEditorialItems(
                             )
                             Text(
                                 text = monoMeta,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp
-                                ).tabular(),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = LocalFoodLensColors.current.mutedText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -800,32 +789,27 @@ internal fun LazyListScope.homeEditorialItems(
         val semantic = LocalFoodLensColors.current
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = semantic.amberContainer.copy(alpha = if (semantic.isDark) 0.5f else 0.65f),
-            border = BorderStroke(0.5.dp, IconAmber.copy(alpha = if (semantic.isDark) 0.28f else 0.2f))
+            shape = RoundedCornerShape(20.dp),
+            color = semantic.amberContainer.copy(alpha = if (semantic.isDark) 0.45f else 0.72f),
+            border = BorderStroke(0.75.dp, IconAmber.copy(alpha = if (semantic.isDark) 0.25f else 0.16f))
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                TonalIconBadge(
-                    icon = Icons.Outlined.Lightbulb,
-                    tint = IconAmber,
-                    lightContainer = TagAmberBg,
-                    size = 34.dp,
-                    iconSize = 18.dp,
-                    cornerRadius = 10.dp
+                Icon(
+                    imageVector = Icons.Outlined.Lightbulb,
+                    contentDescription = null,
+                    tint = semantic.amber,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .size(18.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "DAILY FOOD TIP",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 0.8.sp,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
+                        text = "Daily food tip",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = semantic.amber
                     )
                     Text(
@@ -893,18 +877,16 @@ private fun CulinaryHeroCard(
         }
     }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, semantic.subtleBorder),
-        shadowElevation = 1.5.dp
+    DoubleBezelCard(
+        modifier = modifier,
+        outerRadius = 26.dp,
+        bezelPadding = 5.dp
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(204.dp)
+                    .height(210.dp)
                     .clickable(onClick = onHeroClick)
             ) {
                 Image(
@@ -919,23 +901,22 @@ private fun CulinaryHeroCard(
                         .background(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0f to Color(0x28070A08),
-                                    0.38f to Color(0x5A070A08),
-                                    1f to Color(0xF5070A08)
+                                    0f to Color(0x1F0A0D0B),
+                                    0.42f to Color(0x520A0D0B),
+                                    1f to Color(0xF00A0D0B)
                                 )
                             )
                         )
                 )
 
-                // Top-left editorial guardrail glass pill with shield icon
+                // Top-left quiet guardrail pill
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(13.dp),
+                        .padding(14.dp),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.45f)),
-                    shadowElevation = 2.dp
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.35f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -951,22 +932,21 @@ private fun CulinaryHeroCard(
                         Text(
                             text = analytics.guardrailLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.5.sp
+                                fontSize = 11.sp
                             ),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1
                         )
                     }
                 }
 
-                // Bottom hero readout + glass score ring
+                // Bottom hero readout + precision score ring
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .padding(horizontal = 15.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 15.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
@@ -974,30 +954,28 @@ private fun CulinaryHeroCard(
                         targetState = readout,
                         transitionSpec = {
                             if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                            else fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                            else fadeIn(tween(240, easing = FoodLensMotion.SpatialEasing)) togetherWith fadeOut(tween(140))
                         },
                         modifier = Modifier.weight(1f),
                         label = "heroLensText"
                     ) { r ->
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                text = r.eyebrow,
+                                text = r.eyebrow.lowercase().replaceFirstChar { it.uppercase() },
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    letterSpacing = 0.9.sp,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp
                                 ),
-                                color = MintSoft,
+                                color = MintSoft.copy(alpha = 0.92f),
                                 maxLines = 1
                             )
                             Text(
                                 text = r.title,
                                 style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontSize = 23.sp,
-                                    lineHeight = 27.sp,
-                                    letterSpacing = (-0.6).sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontSize = 24.sp,
+                                    lineHeight = 28.sp,
+                                    letterSpacing = (-0.7).sp,
+                                    fontWeight = FontWeight.Bold
                                 ),
                                 color = Color.White,
                                 maxLines = 1,
@@ -1006,7 +984,7 @@ private fun CulinaryHeroCard(
                             Text(
                                 text = r.subtitle,
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = Color.White.copy(alpha = 0.88f),
+                                color = Color.White.copy(alpha = 0.85f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1019,15 +997,15 @@ private fun CulinaryHeroCard(
                         modifier = Modifier
                             .size(62.dp)
                             .clip(CircleShape)
-                            .background(Color(0xC8070A08))
-                            .border(0.9.dp, MintAccent.copy(alpha = 0.35f), CircleShape),
+                            .background(Color(0xC20A0D0B))
+                            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         FoodLensScoreRing(
                             score = readout.score,
                             label = "—",
-                            size = 58.dp,
-                            strokeWidth = 4.2.dp,
+                            size = 56.dp,
+                            strokeWidth = 4.dp,
                             showCaption = false,
                             ringColor = MintAccent,
                             trackColorOverride = Color.White.copy(alpha = 0.22f),
@@ -1038,73 +1016,15 @@ private fun CulinaryHeroCard(
                 }
             }
 
-            // Icon-Enhanced Lens Switcher Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                HeroLensMode.entries.forEach { mode ->
-                    val selected = activeLens == mode
-                    val interaction = remember { MutableInteractionSource() }
-                    val bg by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            semantic.surfaceLow
-                        },
-                        animationSpec = if (reducedMotion) tween(0) else tween(180),
-                        label = "heroTabBg_${mode.name}"
-                    )
-                    val fg by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = if (reducedMotion) tween(0) else tween(180),
-                        label = "heroTabFg_${mode.name}"
-                    )
-                    Surface(
-                        onClick = {
-                            if (!selected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                activeLens = mode
-                            }
-                        },
-                        interactionSource = interaction,
-                        modifier = Modifier
-                            .weight(1f)
-                            .pressScale(interaction, pressedScale = 0.95f),
-                        shape = CircleShape,
-                        color = bg
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = mode.icon,
-                                contentDescription = null,
-                                tint = fg,
-                                modifier = Modifier.size(13.5.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = mode.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp
-                                ),
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = fg,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
+            // Spring-sliding Lens Switcher inside the Double-Bezel core
+            Box(modifier = Modifier.padding(10.dp)) {
+                FoodLensSegmentedControl(
+                    options = HeroLensMode.entries,
+                    selected = activeLens,
+                    onSelect = { activeLens = it },
+                    labelProvider = { it.label },
+                    height = 40.dp
+                )
             }
         }
     }
@@ -1157,39 +1077,22 @@ private fun InteractiveWeeklyTrendCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TonalIconBadge(
-                        icon = Icons.Outlined.Verified,
-                        tint = IconEmerald,
-                        lightContainer = TagGreenBg,
-                        size = 34.dp,
-                        iconSize = 18.dp,
-                        cornerRadius = 10.dp
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Weekly Trend",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            letterSpacing = (-0.25).sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Column {
-                        Text(
-                            text = "Weekly Trend",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                letterSpacing = (-0.25).sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = readout,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp
-                            ).tabular(),
-                            color = MaterialTheme.colorScheme.secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = readout,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = MaterialTheme.colorScheme.secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 Surface(
                     shape = CircleShape,
@@ -1199,9 +1102,8 @@ private fun InteractiveWeeklyTrendCard(
                         text = badgeText,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.5.sp
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
                         ).tabular(),
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -1222,8 +1124,6 @@ private fun InteractiveWeeklyTrendCard(
 private fun EditorialUtilityChip(
     icon: ImageVector,
     label: String,
-    tint: Color,
-    lightBg: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1231,34 +1131,33 @@ private fun EditorialUtilityChip(
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            FoodLensHaptics.tick(haptic)
             onClick()
         },
         interactionSource = interactionSource,
-        modifier = modifier.pressScale(interactionSource, pressedScale = 0.94f),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .height(44.dp)
+            .pressScale(interactionSource, pressedScale = 0.95f),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder)
+        border = BorderStroke(0.75.dp, LocalFoodLensColors.current.subtleBorder)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            TonalIconBadge(
-                icon = icon,
-                tint = tint,
-                lightContainer = lightBg,
-                size = 26.dp,
-                iconSize = 14.5.dp,
-                cornerRadius = 8.dp
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.1).sp
+                    fontWeight = FontWeight.Medium
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

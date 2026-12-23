@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,8 +41,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.EmptySearchIllustration
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
@@ -103,6 +108,7 @@ private enum class DirectoryChip(val key: String, val label: String) {
  * Stitch Screen 7: Scanned Foods Directory.
  * Features live search, category pills, sort & filter sheet, score bars, and plain English labels.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     items: List<ScanHistoryItem>,
@@ -457,9 +463,41 @@ fun HistoryScreen(
                             val sugars = product?.nutritionPer100?.totalSugarsG
                             val fiber = product?.nutritionPer100?.fiberG
 
+                            val dismissState = rememberSwipeToDismissBoxState(
+                                confirmValueChange = { value ->
+                                    if (value == SwipeToDismissBoxValue.EndToStart) {
+                                        FoodLensHaptics.tick(haptic)
+                                        onDeleteItem(item.barcode)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                            )
+                            SwipeToDismissBox(
+                                state = dismissState,
+                                enableDismissFromStartToEnd = false,
+                                backgroundContent = {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(semantic.negativeContainer)
+                                            .padding(horizontal = 20.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Delete,
+                                            contentDescription = "Delete scan",
+                                            tint = semantic.negative,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surface)
                                     .clickable { onProductClick(item.barcode) }
                                     .padding(start = 12.dp, end = 4.dp, top = 11.dp, bottom = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -563,6 +601,7 @@ fun HistoryScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
+                            }
                             }
                             if (idx < filtered.lastIndex) {
                                 GroupedDivider(startIndent = 72.dp)

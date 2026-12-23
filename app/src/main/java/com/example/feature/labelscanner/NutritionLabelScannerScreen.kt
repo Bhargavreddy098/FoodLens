@@ -22,21 +22,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,8 +43,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -64,13 +60,11 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
-import com.example.core.designsystem.IconEmerald
+import com.example.core.designsystem.FoodLensTopBar
+import com.example.core.designsystem.IslandPrimaryButton
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.PrivacyShieldIllustration
 import com.example.core.designsystem.PulsingDotsIndicator
-import com.example.core.designsystem.TagGreenBg
-import com.example.core.designsystem.TonalIconBadge
-import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.core.utilities.NutritionLabelParser
@@ -82,7 +76,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NutritionLabelScannerScreen(
     barcode: String,
@@ -226,25 +219,14 @@ fun NutritionLabelScannerScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                title = {
-                    Text(
-                        text = stringResource(R.string.label_scanner_title),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
-                        )
-                    }
-                }
-            )
+            Box(modifier = Modifier.statusBarsPadding()) {
+                FoodLensTopBar(
+                    title = stringResource(R.string.label_scanner_title),
+                    subtitle = barcode,
+                    subtitleIsMono = true,
+                    onBack = onBack
+                )
+            }
         },
         bottomBar = {
             Surface(
@@ -267,24 +249,14 @@ fun NutritionLabelScannerScreen(
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        val saveInteraction = remember { MutableInteractionSource() }
-                        Button(
+                        IslandPrimaryButton(
+                            label = "Save to my phone",
+                            trailingIcon = Icons.Rounded.Check,
                             onClick = { handleSave() },
-                            interactionSource = saveInteraction,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
-                                .pressScale(saveInteraction, pressedScale = 0.96f)
-                                .testTag("label_save_confirm_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-                        ) {
-                            Text(
-                                text = "Save to my phone",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
+                                .testTag("label_save_confirm_button")
+                        )
                     }
                 }
             }
@@ -330,7 +302,7 @@ fun NutritionLabelScannerScreen(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("label_capture_camera_button"),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = CircleShape,
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
                         Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -348,8 +320,8 @@ fun NutritionLabelScannerScreen(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("label_capture_gallery_button"),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(0.5.dp, semantic.subtleBorder)
+                        shape = CircleShape,
+                        border = BorderStroke(0.75.dp, semantic.subtleBorder)
                     ) {
                         Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))

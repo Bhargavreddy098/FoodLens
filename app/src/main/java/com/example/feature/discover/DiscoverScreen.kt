@@ -55,25 +55,16 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.designsystem.DecorativeCornerGlow
-import com.example.core.designsystem.FoodLensBrandMark
+import com.example.core.designsystem.DoubleBezelCard
+import com.example.core.designsystem.FoodLensHaptics
+import com.example.core.designsystem.FoodLensTopBar
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
-import com.example.core.designsystem.HeaderCircleButton
-import com.example.core.designsystem.IconBlue
-import com.example.core.designsystem.IconEmerald
-import com.example.core.designsystem.IconPurple
-import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
-import com.example.core.designsystem.MonoEyebrowStyle
 import com.example.core.designsystem.ProductThumbnail
-import com.example.core.designsystem.TagBlueBg
-import com.example.core.designsystem.TagCyanBg
-import com.example.core.designsystem.TagGreenBg
-import com.example.core.designsystem.TagPurpleBg
 import com.example.core.designsystem.ThemeToggleButton
-import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.nutriScoreColor
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.staggeredEntrance
@@ -142,67 +133,39 @@ fun DiscoverScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Sticky Header
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column {
-                Row(
+        // Unified Contextual Top Header
+        FoodLensTopBar(
+            title = "Explore",
+            onBack = onBack,
+            trailing = {
+                ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(0.75.dp, semantic.subtleBorder, CircleShape)
+                        .clickable(onClick = onProfileClick),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        HeaderCircleButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            onClick = onBack
+                    if (!photoUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = photoUrl,
+                            contentDescription = displayName ?: "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
-                        FoodLensBrandMark(size = 34.dp)
-                        Text(
-                            text = "Explore",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                    } else {
+                        Icon(
+                            Icons.Outlined.AccountCircle,
+                            contentDescription = "Profile",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(21.dp)
                         )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surface)
-                                .border(0.5.dp, semantic.subtleBorder, CircleShape)
-                                .clickable(onClick = onProfileClick),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (!photoUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = photoUrl,
-                                    contentDescription = displayName ?: "Profile",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Outlined.AccountCircle,
-                                    contentDescription = "Profile",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                            }
-                        }
                     }
                 }
-                HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
             }
-        }
+        )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -214,36 +177,36 @@ fun DiscoverScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            // 1. Deep Forest Kitchen Check Hero Card
+            // 1. Double-Bezel Deep Forest Kitchen Check Hero Card
             item {
                 val haptic = LocalHapticFeedback.current
                 val startInteraction = remember { MutableInteractionSource() }
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = semantic.heroInk,
-                    border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .staggeredEntrance(0)
+                DoubleBezelCard(
+                    modifier = Modifier.staggeredEntrance(0),
+                    outerRadius = 26.dp,
+                    bezelPadding = 5.dp,
+                    coreColor = semantic.heroInk,
+                    coreBorderColor = if (semantic.isDark) semantic.subtleBorder else semantic.heroInk,
+                    highlightTop = false
                 ) {
                     Box {
                         DecorativeCornerGlow(
                             color = MintAccent,
-                            alpha = if (semantic.isDark) 0.10f else 0.16f,
+                            alpha = if (semantic.isDark) 0.08f else 0.12f,
                             modifier = Modifier.matchParentSize()
                         )
                         Row(
                             modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "KITCHEN CHECK",
-                                    style = MonoEyebrowStyle,
+                                    text = "Kitchen check",
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = if (semantic.isDark) MintAccent else MintSoft
                                 )
                                 Text(
@@ -260,33 +223,33 @@ fun DiscoverScreen(
                                         MintSoft.copy(alpha = 0.9f)
                                     }
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Surface(
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        FoodLensHaptics.tick(haptic)
                                         onScanClick()
                                     },
                                     interactionSource = startInteraction,
-                                    modifier = Modifier.pressScale(startInteraction, pressedScale = 0.94f),
+                                    modifier = Modifier.pressScale(startInteraction, pressedScale = 0.95f),
                                     shape = CircleShape,
                                     color = MintAccent
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Icon(
                                             Icons.Outlined.QrCodeScanner,
                                             contentDescription = null,
-                                            tint = Color(0xFF022C22),
+                                            tint = Color(0xFF08241B),
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
                                             text = "Start checking",
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF022C22)
+                                            color = Color(0xFF08241B)
                                         )
                                     }
                                 }
@@ -298,7 +261,7 @@ fun DiscoverScreen(
                                 modifier = Modifier
                                     .size(92.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .border(0.75.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
                             )
                         }
                     }
@@ -414,7 +377,7 @@ fun DiscoverScreen(
                 }
             }
 
-            // 3. Colorful Collections 2x2 Grid
+            // 3. Restrained Botanical Collections 2x2 Grid (zero rainbow icon boxes)
             item {
                 Column(
                     modifier = Modifier.staggeredEntrance(2),
@@ -429,21 +392,17 @@ fun DiscoverScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        ColorfulCollectionCard(
+                        CollectionBentoCard(
                             title = "More protein",
                             count = collectionCounts[0],
                             icon = Icons.Outlined.FitnessCenter,
-                            iconTint = IconBlue,
-                            iconBg = if (semantic.isDark) Color(0xFF172B4D) else TagBlueBg,
                             onClick = { onOpenDirectory("high_protein") },
                             modifier = Modifier.weight(1f)
                         )
-                        ColorfulCollectionCard(
+                        CollectionBentoCard(
                             title = "Less sugar",
                             count = collectionCounts[1],
                             icon = Icons.Outlined.WaterDrop,
-                            iconTint = IconSky,
-                            iconBg = if (semantic.isDark) Color(0xFF0E3240) else TagCyanBg,
                             onClick = { onOpenDirectory("low_sugar") },
                             modifier = Modifier.weight(1f)
                         )
@@ -452,21 +411,17 @@ fun DiscoverScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        ColorfulCollectionCard(
+                        CollectionBentoCard(
                             title = "Whole foods",
                             count = collectionCounts[2],
                             icon = Icons.Outlined.Eco,
-                            iconTint = IconEmerald,
-                            iconBg = if (semantic.isDark) Color(0xFF0B3B24) else TagGreenBg,
                             onClick = { onOpenDirectory("whole_food") },
                             modifier = Modifier.weight(1f)
                         )
-                        ColorfulCollectionCard(
+                        CollectionBentoCard(
                             title = "Safe for you",
                             count = collectionCounts[3],
                             icon = Icons.Outlined.VerifiedUser,
-                            iconTint = IconPurple,
-                            iconBg = if (semantic.isDark) Color(0xFF2B1C4F) else TagPurpleBg,
                             onClick = { onOpenDirectory("safe") },
                             modifier = Modifier.weight(1f)
                         )
@@ -511,40 +466,48 @@ fun DiscoverScreen(
 }
 
 @Composable
-private fun ColorfulCollectionCard(
+private fun CollectionBentoCard(
     title: String,
     count: Int,
     icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val semantic = LocalFoodLensColors.current
     val haptic = LocalHapticFeedback.current
     val cardInteraction = remember { MutableInteractionSource() }
     Surface(
         onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            FoodLensHaptics.tick(haptic)
             onClick()
         },
         interactionSource = cardInteraction,
-        modifier = modifier.pressScale(cardInteraction, pressedScale = 0.95f),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.pressScale(cardInteraction, pressedScale = 0.96f),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder)
+        border = BorderStroke(0.75.dp, semantic.subtleBorder)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            TonalIconBadge(
-                icon = icon,
-                tint = iconTint,
-                lightContainer = iconBg,
-                size = 42.dp,
-                iconSize = 21.dp,
-                cornerRadius = 12.dp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "$count",
+                    style = MaterialTheme.typography.titleLarge.tabular(),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
@@ -554,9 +517,9 @@ private fun ColorfulCollectionCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "$count food${if (count == 1) "" else "s"}",
+                    text = if (count == 1) "1 food" else "$count foods",
                     style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = semantic.mutedText
                 )
             }
         }

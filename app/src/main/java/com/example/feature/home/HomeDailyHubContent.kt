@@ -71,7 +71,10 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.AnimatedScoreNumeral
 import com.example.core.designsystem.BreathingIconBadge
+import com.example.core.designsystem.DoubleBezelCard
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensHaptics
+import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.InteractiveScannerIllustration
 import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.FoodLensMotion
@@ -80,10 +83,7 @@ import com.example.core.designsystem.ForestPrimary
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.IconAmber
-import com.example.core.designsystem.IconBlue
 import com.example.core.designsystem.IconEmerald
-import com.example.core.designsystem.IconPurple
-import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintPrimaryDark
@@ -91,10 +91,7 @@ import com.example.core.designsystem.MintSoft
 import com.example.core.designsystem.NutriScoreA
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.TagAmberBg
-import com.example.core.designsystem.TagBlueBg
-import com.example.core.designsystem.TagCyanBg
 import com.example.core.designsystem.TagGreenBg
-import com.example.core.designsystem.TagPurpleBg
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.designsystem.staggeredEntrance
@@ -232,19 +229,20 @@ private fun BotanicalMacroHeroCard(
         }
     }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = heroBg,
-        border = BorderStroke(0.5.dp, heroBorder),
-        shadowElevation = 1.5.dp
+    DoubleBezelCard(
+        modifier = modifier,
+        outerRadius = 26.dp,
+        bezelPadding = 5.dp,
+        coreColor = heroBg,
+        coreBorderColor = heroBorder,
+        highlightTop = false
     ) {
         Box {
             // Subtle ambient radial glow in the lower corner
             Canvas(modifier = Modifier.matchParentSize()) {
                 drawCircle(
-                    color = MintAccent.copy(alpha = if (semantic.isDark) 0.06f else 0.10f),
-                    radius = size.width * 0.55f,
+                    color = MintAccent.copy(alpha = if (semantic.isDark) 0.05f else 0.08f),
+                    radius = size.width * 0.52f,
                     center = Offset(size.width * 0.15f, size.height * 0.85f)
                 )
             }
@@ -293,12 +291,10 @@ private fun BotanicalMacroHeroCard(
                                     .background(MintAccent)
                             )
                             Text(
-                                text = "DAILY NUTRITION HUB",
+                                text = "Daily nutrition hub",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    letterSpacing = 0.9.sp,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium
                                 ),
                                 color = if (semantic.isDark) MintAccent else MintSoft
                             )
@@ -358,9 +354,8 @@ private fun BotanicalMacroHeroCard(
                                         text = deltaBadge,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.5.dp),
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 10.5.sp
                                         ).tabular(),
                                         color = ForestDeep
                                     )
@@ -375,8 +370,7 @@ private fun BotanicalMacroHeroCard(
                         Text(
                             text = "Tap ring",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp
+                                fontSize = 11.sp
                             ),
                             color = onHeroMuted
                         )
@@ -519,9 +513,8 @@ private fun BotanicalMacroHeroCard(
                                     text = drawerInfo.third.first,
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
                                     ),
                                     color = ForestDeep,
                                     maxLines = 1
@@ -555,84 +548,18 @@ private fun DailyHubTabSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = CircleShape,
-            color = semantic.surfaceLow,
-            border = BorderStroke(0.5.dp, semantic.subtleBorder)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                DailyHubTab.entries.forEach { tab ->
-                    val selected = activeTab == tab
-                    val interaction = remember { MutableInteractionSource() }
-                    val bg by animateColorAsState(
-                        targetValue = if (selected) {
-                            if (semantic.isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
-                        } else Color.Transparent,
-                        animationSpec = if (reducedMotion) tween(0) else tween(200),
-                        label = "dailyTabBg_${tab.name}"
-                    )
-                    val fg by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        animationSpec = if (reducedMotion) tween(0) else tween(200),
-                        label = "dailyTabFg_${tab.name}"
-                    )
-                    val iconTint by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        animationSpec = if (reducedMotion) tween(0) else tween(200),
-                        label = "dailyTabIcon_${tab.name}"
-                    )
-                    Surface(
-                        onClick = {
-                            if (!selected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                activeTab = tab
-                            }
-                        },
-                        interactionSource = interaction,
-                        modifier = Modifier
-                            .weight(1f)
-                            .pressScale(interaction, pressedScale = 0.96f),
-                        shape = CircleShape,
-                        color = bg,
-                        shadowElevation = if (selected) 1.5.dp else 0.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = null,
-                                tint = iconTint,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = fg,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        FoodLensSegmentedControl(
+            options = DailyHubTab.entries,
+            selected = activeTab,
+            onSelect = { activeTab = it },
+            labelProvider = { it.label }
+        )
 
         AnimatedContent(
             targetState = activeTab,
             transitionSpec = {
                 if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                else fadeIn(tween(200)) togetherWith fadeOut(tween(140))
+                else fadeIn(tween(240, easing = FoodLensMotion.SpatialEasing)) togetherWith fadeOut(tween(140))
             },
             label = "dailyHubPanel"
         ) { tab ->
@@ -693,10 +620,7 @@ private fun LoggedFoodsPanel(
                 ) {
                     Text(
                         text = meta,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.5.sp
-                        ).tabular(),
+                        style = MaterialTheme.typography.labelSmall.tabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Icon(
@@ -814,10 +738,7 @@ private fun LoggedFoodsPanel(
                                 )
                                 Text(
                                     text = meta,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp
-                                    ).tabular(),
+                                    style = MaterialTheme.typography.labelSmall.tabular(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -826,10 +747,7 @@ private fun LoggedFoodsPanel(
                         }
                         Text(
                             text = shortClockTime(item.scannedAtEpochMs),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.5.sp
-                            ).tabular(),
+                            style = MaterialTheme.typography.labelSmall.tabular(),
                             color = if (idx == 0 && analytics.logIsToday) {
                                 MaterialTheme.colorScheme.secondary
                             } else {
@@ -884,9 +802,8 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
                         },
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.5.dp),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.5.sp
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
                         ).tabular(),
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -895,8 +812,8 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
 
             MacroConsistencyRow(
                 icon = Icons.Outlined.FitnessCenter,
-                iconTint = IconEmerald,
-                lightBg = TagGreenBg,
+                iconTint = MaterialTheme.colorScheme.secondary,
+                lightBg = semantic.surfaceLow,
                 label = "Protein Avg",
                 valueText = analytics.weekAvgProteinG?.let {
                     "${NutritionAnalysisEngine.formatNum(it)}g / ${TARGET_PROTEIN_G.roundToInt()}g"
@@ -906,19 +823,19 @@ private fun WeeklyTrendsPanel(analytics: HomeAnalytics) {
             )
             MacroConsistencyRow(
                 icon = Icons.Outlined.Eco,
-                iconTint = IconBlue,
-                lightBg = TagBlueBg,
+                iconTint = MaterialTheme.colorScheme.primary,
+                lightBg = semantic.surfaceLow,
                 label = "Fiber Avg",
                 valueText = analytics.weekAvgFiberG?.let {
                     "${NutritionAnalysisEngine.formatNum(it)}g / ${TARGET_FIBER_G.roundToInt()}g"
                 } ?: "— / ${TARGET_FIBER_G.roundToInt()}g",
                 fraction = ((analytics.weekAvgFiberG ?: 0.0) / TARGET_FIBER_G).toFloat(),
-                color = IconBlue
+                color = MaterialTheme.colorScheme.primary
             )
             MacroConsistencyRow(
                 icon = Icons.Outlined.WaterDrop,
-                iconTint = IconAmber,
-                lightBg = TagAmberBg,
+                iconTint = semantic.amber,
+                lightBg = semantic.amberContainer,
                 label = "Sugars",
                 valueText = analytics.weekAvgSugarG?.let {
                     "${NutritionAnalysisEngine.formatNum(it)}g / ${TARGET_SUGAR_LIMIT_G.roundToInt()}g max"
@@ -981,10 +898,7 @@ private fun MacroConsistencyRow(
                 )
                 Text(
                     text = valueText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.5.sp
-                    ).tabular(),
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1028,24 +942,21 @@ private fun CoachPanel(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 BreathingIconBadge(
                     icon = Icons.Outlined.AutoAwesome,
-                    tint = IconPurple,
-                    lightContainer = TagPurpleBg,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    lightContainer = semantic.mintContainer,
                     size = 40.dp
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
-                        text = "SMART SUMMARY",
+                        text = "Smart summary",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 0.85.sp,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Medium
                         ),
-                        color = IconPurple
+                        color = MaterialTheme.colorScheme.secondary
                     )
                     Text(
                         text = "FoodLens Nutrition Coach",
@@ -1072,26 +983,24 @@ private fun CoachPanel(
                 Surface(
                     onClick = onOpenDiscover,
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = MaterialTheme.colorScheme.primary
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        TonalIconBadge(
-                            icon = Icons.Outlined.Explore,
-                            tint = IconSky,
-                            lightContainer = TagCyanBg,
-                            size = 22.dp,
-                            iconSize = 13.dp,
-                            cornerRadius = 7.dp
+                        Icon(
+                            imageVector = Icons.Outlined.Explore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Explore",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -1099,25 +1008,23 @@ private fun CoachPanel(
                     onClick = onCompareClick,
                     shape = CircleShape,
                     color = semantic.surfaceLow,
-                    border = BorderStroke(0.5.dp, semantic.subtleBorder)
+                    border = BorderStroke(0.75.dp, semantic.subtleBorder)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        TonalIconBadge(
-                            icon = Icons.Outlined.CompareArrows,
-                            tint = IconEmerald,
-                            lightContainer = TagGreenBg,
-                            size = 22.dp,
-                            iconSize = 13.dp,
-                            cornerRadius = 7.dp
+                        Icon(
+                            imageVector = Icons.Outlined.CompareArrows,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Compare",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }

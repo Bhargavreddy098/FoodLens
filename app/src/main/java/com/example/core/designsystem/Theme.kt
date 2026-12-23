@@ -13,84 +13,92 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// FoodLens Stitch HealthTech Redesign Palette: Warm Paper + Deep Forest Emerald
-val ForestPrimary = Color(0xFF064E3B)
-val ForestDeep = Color(0xFF022C22)
-val EmeraldSecondary = Color(0xFF047857)
-val MintAccent = Color(0xFF34D399)
-val MintSoft = Color(0xFFD1FAE5)
-val MintWashLight = Color(0xFFECFDF5)
-val MintContainerDark = Color(0xFF064E3B)
-val MintSecondaryContainerDark = Color(0xFF065F46)
+// FoodLens Botanical Editorial Palette
+// Warm Limestone Paper + Deep Botanical Forest + Restrained Living Sage
+val ForestPrimary = Color(0xFF0F3D2E)
+val ForestDeep = Color(0xFF08241B)
+val EmeraldSecondary = Color(0xFF1E6B4F)
+val MintAccent = Color(0xFF55C496)
+val MintSoft = Color(0xFFD6F0E4)
+val MintWashLight = Color(0xFFECF7F1)
+val MintContainerDark = Color(0xFF113528)
+val MintSecondaryContainerDark = Color(0xFF174535)
 
-val WarmBackgroundLight = Color(0xFFF8F7F4)
+// Warm Limestone Light Surfaces (never sterile blue-white or flat gray)
+val WarmBackgroundLight = Color(0xFFF5F3EE)
+val SurfaceTrayLight = Color(0xFFECE8E0)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceLowLight = Color(0xFFF2F0EC)
-val SurfaceContainerLight = Color(0xFFEAE7E1)
-val SurfaceHighLight = Color(0xFFE0DDD5)
-val SurfaceHighestLight = Color(0xFFD3CFC5)
-val TextPrimaryLight = Color(0xFF141816)
-val TextSecondaryLight = Color(0xFF4B5550)
-val OutlineLight = Color(0xFF6E7772)
-val BorderLight = Color(0xFFE2DFD7)
+val SurfaceLowLight = Color(0xFFEFECE5)
+val SurfaceContainerLight = Color(0xFFE7E3DA)
+val SurfaceHighLight = Color(0xFFDDD8CE)
+val SurfaceHighestLight = Color(0xFFD1CBC0)
+val TextPrimaryLight = Color(0xFF121714)
+val TextSecondaryLight = Color(0xFF48524D)
+val TextMutedLight = Color(0xFF5C6661)
+val OutlineLight = Color(0xFF6B7570)
+val BorderLight = Color(0xFFDFDAD0)
+val BorderSubtleLight = Color(0xFFEBE7DF)
 
-val BackgroundDark = Color(0xFF0B0F0D)
-val SurfaceLowestDark = Color(0xFF070A08)
-val SurfaceDark = Color(0xFF121815)
-val SurfaceContainerDark = Color(0xFF19211D)
-val SurfaceHighDark = Color(0xFF222C27)
-val SurfaceHighestDark = Color(0xFF2C3832)
-val TextPrimaryDark = Color(0xFFF3F5F4)
-val TextSecondaryDark = Color(0xFF9CA8A2)
-val BorderDark = Color(0xFF232D28)
-val MintPrimaryDark = Color(0xFF6EE7B7)
+// Deep Obsidian-Moss Dark Surfaces (zero navy, zero slate, zero neon)
+val BackgroundDark = Color(0xFF0A0D0B)
+val SurfaceLowestDark = Color(0xFF070908)
+val SurfaceTrayDark = Color(0xFF101512)
+val SurfaceDark = Color(0xFF141B17)
+val SurfaceContainerDark = Color(0xFF1A221D)
+val SurfaceHighDark = Color(0xFF222C26)
+val SurfaceHighestDark = Color(0xFF2B3730)
+val TextPrimaryDark = Color(0xFFEEF2F0)
+val TextSecondaryDark = Color(0xFFAAB5AF)
+val TextMutedDark = Color(0xFF8A9690)
+val BorderDark = Color(0xFF232E28)
+val BorderSubtleDark = Color(0xFF1B241F)
+val MintPrimaryDark = Color(0xFF82D1AE)
 
-val PositiveColor = Color(0xFF15803D)
-val AmberAccent = Color(0xFFB45309)
-val AmberContainerLight = Color(0xFFFEF3C7)
-val NegativeColor = Color(0xFFBA1A1A)
-val NegativeContainerLight = Color(0xFFFFDAD6)
+// Semantic Data Colors (strictly for nutrition scores, warnings, and status)
+val PositiveColor = Color(0xFF1D6F4B)
+val AmberAccent = Color(0xFF9A6315)
+val AmberContainerLight = Color(0xFFF8EED9)
+val AmberContainerDark = Color(0xFF31240F)
+val NegativeColor = Color(0xFFA12E2A)
+val NegativeContainerLight = Color(0xFFF9E4E2)
+val NegativeContainerDark = Color(0xFF3A1A19)
 
-// Colorful icon / tag palette from Stitch design tokens
-val IconBlue = Color(0xFF2563EB)
-val IconSky = Color(0xFF0284C7)
-val IconOrange = Color(0xFFEA580C)
-val IconPurple = Color(0xFF7C3AED)
-val IconEmerald = Color(0xFF059669)
-val IconRose = Color(0xFFE11D48)
-val IconAmber = Color(0xFFD97706)
+// Restrained Botanical / Earth Tones (replacing legacy candy/rainbow icon palette)
+val IconEmerald = Color(0xFF1E6B4F)
+val IconAmber = Color(0xFF9A6315)
+val IconRose = Color(0xFFA12E2A)
+val IconOrange = Color(0xFFB34B24)
+val IconNeutral = Color(0xFF48524D)
 
-val TagBlueBg = Color(0xFFDBEAFE)
-val TagBlueFg = Color(0xFF1E40AF)
-val TagGreenBg = Color(0xFFDCFCE7)
-val TagGreenFg = Color(0xFF166534)
-val TagAmberBg = Color(0xFFFEF3C7)
-val TagAmberFg = Color(0xFF92400E)
-val TagOrangeBg = Color(0xFFFFEDD5)
-val TagOrangeFg = Color(0xFF9A3412)
-val TagPurpleBg = Color(0xFFEDE9FE)
-val TagPurpleFg = Color(0xFF5B21B6)
-val TagRoseBg = Color(0xFFFFE4E6)
-val TagRoseFg = Color(0xFF9F1239)
-val TagCyanBg = Color(0xFFCFFAFE)
-val TagCyanFg = Color(0xFF155E75)
+val TagGreenBg = Color(0xFFE4F2EA)
+val TagGreenFg = Color(0xFF134A32)
+val TagAmberBg = Color(0xFFF8EED9)
+val TagAmberFg = Color(0xFF70460C)
+val TagOrangeBg = Color(0xFFF9E9DF)
+val TagOrangeFg = Color(0xFF803317)
+val TagRoseBg = Color(0xFFF9E4E2)
+val TagRoseFg = Color(0xFF7A201D)
+val TagCyanBg = Color(0xFFE7EFEA)
+val TagCyanFg = Color(0xFF23473A)
+val TagNeutralBg = Color(0xFFECE8E0)
+val TagNeutralFg = Color(0xFF3D4742)
 
 // Compatibility aliases
 val EmeraldPrimary = ForestPrimary
 val EmeraldDark = ForestDeep
 
-// Grade palette (A-E)
-val NutriScoreA = Color(0xFF15803D)
-val NutriScoreB = Color(0xFF4D7C0F)
-val NutriScoreC = Color(0xFFB45309)
-val NutriScoreD = Color(0xFFC2410C)
-val NutriScoreE = Color(0xFFB91C1C)
-val NutriScoreUnknown = Color(0xFF6E7772)
+// Nutri-Score Grade Palette (harmonized botanical-to-terracotta scale)
+val NutriScoreA = Color(0xFF1D6F4B)
+val NutriScoreB = Color(0xFF4D7B36)
+val NutriScoreC = Color(0xFFA36A16)
+val NutriScoreD = Color(0xFFB54E24)
+val NutriScoreE = Color(0xFFA12E2A)
+val NutriScoreUnknown = Color(0xFF6B7570)
 
-// Macro bar palette matching Stitch
-val MacroFatColor = Color(0xFF064E3B)
-val MacroCarbsColor = Color(0xFF047857)
-val MacroProteinColor = Color(0xFF4D7C0F)
+// Macro bar palette (distinct, harmonious, accessible)
+val MacroFatColor = Color(0xFF0F3D2E)
+val MacroCarbsColor = Color(0xFF2E7D5D)
+val MacroProteinColor = Color(0xFF7DA86A)
 
 @Immutable
 data class FoodLensSemanticColors(
@@ -101,7 +109,11 @@ data class FoodLensSemanticColors(
     val negative: Color,
     val negativeContainer: Color,
     val subtleBorder: Color,
+    val hairline: Color,
     val divider: Color,
+    val traySurface: Color,
+    val innerHighlight: Color,
+    val mutedText: Color,
     val primaryDark: Color,
     val mint: Color,
     val mintContainer: Color,
@@ -113,6 +125,8 @@ data class FoodLensSemanticColors(
     val forestHeroEnd: Color,
     val cardShadow: Color,
     val surfaceLow: Color,
+    val neutralChipBg: Color,
+    val neutralChipFg: Color,
     val isDark: Boolean
 )
 
@@ -124,41 +138,53 @@ private val LightSemanticColors = FoodLensSemanticColors(
     negative = NegativeColor,
     negativeContainer = NegativeContainerLight,
     subtleBorder = BorderLight,
-    divider = BorderLight,
+    hairline = BorderSubtleLight,
+    divider = BorderSubtleLight,
+    traySurface = SurfaceTrayLight,
+    innerHighlight = Color.White.copy(alpha = 0.85f),
+    mutedText = TextMutedLight,
     primaryDark = ForestDeep,
     mint = EmeraldSecondary,
     mintContainer = MintWashLight,
     amber = AmberAccent,
     amberContainer = AmberContainerLight,
     heroInk = ForestPrimary,
-    onHeroInk = Color.White,
+    onHeroInk = Color(0xFFF6FAF8),
     forestHeroStart = ForestPrimary,
-    forestHeroEnd = ForestPrimary,
-    cardShadow = Color(0x0A141816),
+    forestHeroEnd = ForestDeep,
+    cardShadow = Color(0x0D121714),
     surfaceLow = SurfaceLowLight,
+    neutralChipBg = TagNeutralBg,
+    neutralChipFg = TagNeutralFg,
     isDark = false
 )
 
 private val DarkSemanticColors = FoodLensSemanticColors(
-    positive = Color(0xFF34D399),
-    positiveContainer = Color(0xFF064E3B),
-    warning = Color(0xFFFBBF24),
-    warningContainer = Color(0xFF3B2506),
-    negative = Color(0xFFFFB4AB),
-    negativeContainer = Color(0xFF93000A),
+    positive = Color(0xFF5FC995),
+    positiveContainer = Color(0xFF133627),
+    warning = Color(0xFFE6AF55),
+    warningContainer = AmberContainerDark,
+    negative = Color(0xFFED7973),
+    negativeContainer = NegativeContainerDark,
     subtleBorder = BorderDark,
-    divider = BorderDark,
+    hairline = BorderSubtleDark,
+    divider = BorderSubtleDark,
+    traySurface = SurfaceTrayDark,
+    innerHighlight = Color.White.copy(alpha = 0.08f),
+    mutedText = TextMutedDark,
     primaryDark = MintPrimaryDark,
     mint = MintAccent,
     mintContainer = MintSecondaryContainerDark,
-    amber = Color(0xFFFBBF24),
-    amberContainer = Color(0xFF3B2506),
-    heroInk = SurfaceDark,
+    amber = Color(0xFFE6AF55),
+    amberContainer = AmberContainerDark,
+    heroInk = SurfaceContainerDark,
     onHeroInk = TextPrimaryDark,
-    forestHeroStart = SurfaceDark,
-    forestHeroEnd = SurfaceDark,
-    cardShadow = Color(0x30000000),
+    forestHeroStart = Color(0xFF14241C),
+    forestHeroEnd = Color(0xFF0E1712),
+    cardShadow = Color(0x3D000000),
     surfaceLow = SurfaceContainerDark,
+    neutralChipBg = SurfaceHighDark,
+    neutralChipFg = TextSecondaryDark,
     isDark = true
 )
 
@@ -166,17 +192,17 @@ val LocalFoodLensColors = staticCompositionLocalOf { LightSemanticColors }
 
 private val FoodLensLightColorScheme = lightColorScheme(
     primary = ForestPrimary,
-    onPrimary = Color.White,
+    onPrimary = Color(0xFFF7FBF9),
     primaryContainer = MintSoft,
     onPrimaryContainer = ForestDeep,
     secondary = EmeraldSecondary,
-    onSecondary = Color.White,
+    onSecondary = Color(0xFFF7FBF9),
     secondaryContainer = MintWashLight,
     onSecondaryContainer = ForestPrimary,
-    tertiary = Color(0xFF1B6A52),
+    tertiary = Color(0xFF285C49),
     onTertiary = Color.White,
     tertiaryContainer = MintSoft,
-    onTertiaryContainer = Color(0xFF003829),
+    onTertiaryContainer = ForestDeep,
     background = WarmBackgroundLight,
     onBackground = TextPrimaryLight,
     surface = SurfaceLight,
@@ -193,7 +219,7 @@ private val FoodLensLightColorScheme = lightColorScheme(
     error = NegativeColor,
     onError = Color.White,
     errorContainer = NegativeContainerLight,
-    onErrorContainer = Color(0xFF93000A)
+    onErrorContainer = Color(0xFF6B1B18)
 )
 
 private val FoodLensDarkColorScheme = darkColorScheme(
@@ -205,10 +231,10 @@ private val FoodLensDarkColorScheme = darkColorScheme(
     onSecondary = ForestDeep,
     secondaryContainer = MintSecondaryContainerDark,
     onSecondaryContainer = MintWashLight,
-    tertiary = Color(0xFF8BD5B8),
-    onTertiary = Color(0xFF003829),
-    tertiaryContainer = Color(0xFF00513C),
-    onTertiaryContainer = Color(0xFFA6F2D3),
+    tertiary = Color(0xFF8FD1B4),
+    onTertiary = ForestDeep,
+    tertiaryContainer = Color(0xFF174031),
+    onTertiaryContainer = Color(0xFFD2F1E3),
     background = BackgroundDark,
     onBackground = TextPrimaryDark,
     surface = SurfaceDark,
@@ -220,19 +246,19 @@ private val FoodLensDarkColorScheme = darkColorScheme(
     surfaceContainer = SurfaceContainerDark,
     surfaceContainerHigh = SurfaceHighDark,
     surfaceContainerHighest = SurfaceHighestDark,
-    outline = OutlineLight,
+    outline = Color(0xFF5D6B63),
     outlineVariant = BorderDark,
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6)
+    error = Color(0xFFED7973),
+    onError = Color(0xFF42100E),
+    errorContainer = NegativeContainerDark,
+    onErrorContainer = Color(0xFFFAD7D5)
 )
 
 val FoodLensShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(26.dp)
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable

@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.AlertDialog
@@ -80,16 +81,14 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.common.UiState
 import com.example.core.designsystem.FoodLensBrandMark
+import com.example.core.designsystem.FoodLensHaptics
+import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.IconAmber
-import com.example.core.designsystem.IconBlue
 import com.example.core.designsystem.IconEmerald
 import com.example.core.designsystem.IconRose
+import com.example.core.designsystem.IslandPrimaryButton
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.ProductThumbnail
-import com.example.core.designsystem.TagAmberBg
-import com.example.core.designsystem.TagBlueBg
-import com.example.core.designsystem.TagGreenBg
-import com.example.core.designsystem.TagRoseBg
 import com.example.core.designsystem.ThemeToggleButton
 import com.example.core.designsystem.gradePlainDescription
 import com.example.core.designsystem.nutriScoreColor
@@ -659,8 +658,9 @@ private fun HomeEditorialHeader(
     onToggleTheme: () -> Unit,
     onProfileClick: () -> Unit
 ) {
+    val semantic = LocalFoodLensColors.current
     val dateLabel = remember {
-        SimpleDateFormat("EEE · MMM d", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault())
+        SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Date())
     }
     val greeting = if (!displayName.isNullOrBlank()) {
         "Welcome back, ${displayName.substringBefore(' ')}"
@@ -698,21 +698,17 @@ private fun HomeEditorialHeader(
                     Text(
                         text = dateLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 0.85.sp,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
                         ),
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = semantic.mutedText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Text(
                     text = greeting,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 18.sp,
-                        lineHeight = 22.sp,
+                    style = MaterialTheme.typography.titleLarge.copy(
                         letterSpacing = (-0.45).sp,
                         fontWeight = FontWeight.Bold
                     ),
@@ -747,6 +743,7 @@ private fun HomeDailyHubHeader(
     onToggleTheme: () -> Unit,
     onProfileClick: () -> Unit
 ) {
+    val semantic = LocalFoodLensColors.current
     val dateShort = remember {
         SimpleDateFormat("MMM d", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault())
     }
@@ -759,7 +756,7 @@ private fun HomeDailyHubHeader(
         }
         if (!displayName.isNullOrBlank()) "$period, ${displayName.substringBefore(' ')}" else period
     }
-    val streakLabel = if (streakDays > 0) "$streakDays-DAY STREAK" else "DAILY HUB"
+    val streakLabel = if (streakDays > 0) "$streakDays-day streak" else "Daily hub"
 
     Row(
         modifier = Modifier
@@ -785,36 +782,30 @@ private fun HomeDailyHubHeader(
                     Text(
                         text = streakLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 0.85.sp,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        ).tabular(),
                         color = MaterialTheme.colorScheme.secondary,
                         maxLines = 1
                     )
                     Box(
                         modifier = Modifier
-                            .size(3.5.dp)
+                            .size(3.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                     )
                     Text(
                         text = dateShort,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 0.6.sp,
-                            fontSize = 10.5.sp
+                            fontSize = 11.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = semantic.mutedText,
                         maxLines = 1
                     )
                 }
                 Text(
                     text = greeting,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 19.sp,
-                        lineHeight = 23.sp,
+                    style = MaterialTheme.typography.titleLarge.copy(
                         letterSpacing = (-0.45).sp,
                         fontWeight = FontWeight.Bold
                     ),
@@ -885,89 +876,15 @@ private fun HomeStyleSwitcher(
     isDailyHub: Boolean,
     onSelectDailyHub: (Boolean) -> Unit
 ) {
-    val semantic = LocalFoodLensColors.current
-    val haptic = LocalHapticFeedback.current
-    val reducedMotion = rememberReducedMotion()
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_style_switcher"),
-        shape = CircleShape,
-        color = semantic.surfaceLow,
-        border = BorderStroke(0.5.dp, semantic.subtleBorder)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(3.5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            listOf(
-                Triple(false, "Overview", Icons.Outlined.Home),
-                Triple(true, "Daily Hub", Icons.Outlined.AutoAwesome)
-            ).forEach { (hub, label, icon) ->
-                val selected = isDailyHub == hub
-                val interaction = remember { MutableInteractionSource() }
-                val bg by animateColorAsState(
-                    targetValue = if (selected) {
-                        if (semantic.isDark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
-                    } else Color.Transparent,
-                    animationSpec = if (reducedMotion) tween(0) else tween(200),
-                    label = "homeStyleBg_$label"
-                )
-                val fg by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = if (reducedMotion) tween(0) else tween(200),
-                    label = "homeStyleFg_$label"
-                )
-                val iconTint by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = if (reducedMotion) tween(0) else tween(200),
-                    label = "homeStyleIcon_$label"
-                )
-                Surface(
-                    onClick = {
-                        if (!selected) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectDailyHub(hub)
-                        }
-                    },
-                    interactionSource = interaction,
-                    modifier = Modifier
-                        .weight(1f)
-                        .pressScale(interaction, pressedScale = 0.96f)
-                        .testTag(if (hub) "home_tab_daily_hub" else "home_tab_overview"),
-                    shape = CircleShape,
-                    color = bg,
-                    shadowElevation = if (selected) 1.5.dp else 0.dp
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = iconTint,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                letterSpacing = 0.1.sp
-                            ),
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = fg,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-    }
+    FoodLensSegmentedControl(
+        options = listOf(false, true),
+        selected = isDailyHub,
+        onSelect = onSelectDailyHub,
+        labelProvider = { if (it) "Daily Hub" else "Overview" },
+        iconProvider = { if (it) Icons.Outlined.AutoAwesome else Icons.Outlined.Home },
+        tagProvider = { if (it) "home_tab_daily_hub" else "home_tab_overview" },
+        modifier = Modifier.testTag("home_style_switcher")
+    )
 }
 
 @Composable
@@ -991,9 +908,8 @@ internal fun GradeScorePill(
             text = label,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.5.dp),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.2.sp
+                letterSpacing = 0.1.sp
             ).tabular(),
             color = Color.White,
             maxLines = 1
@@ -1088,10 +1004,8 @@ private fun QuickInspectBottomSheet(
                     )
                     Text(
                         text = metaLine,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace
-                        ).tabular(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = semantic.mutedText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1122,7 +1036,7 @@ private fun QuickInspectBottomSheet(
                 }
             }
 
-            // Colorful tonal macro summary strip when cached nutrition exists
+            // Harmonized neutral & botanical macro summary strip
             if (facts != null && (facts.energyKcal != null || facts.proteinG != null || facts.fiberG != null || facts.totalSugarsG != null)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1134,7 +1048,6 @@ private fun QuickInspectBottomSheet(
                         unit = "kcal",
                         icon = Icons.Outlined.AutoAwesome,
                         tint = IconAmber,
-                        lightBg = TagAmberBg,
                         modifier = Modifier.weight(1f)
                     )
                     SheetMacroPill(
@@ -1142,8 +1055,7 @@ private fun QuickInspectBottomSheet(
                         value = facts.proteinG?.let { NutritionAnalysisEngine.formatNum(it) } ?: "—",
                         unit = "g",
                         icon = Icons.Outlined.FitnessCenter,
-                        tint = IconEmerald,
-                        lightBg = TagGreenBg,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.weight(1f)
                     )
                     SheetMacroPill(
@@ -1151,8 +1063,7 @@ private fun QuickInspectBottomSheet(
                         value = facts.fiberG?.let { NutritionAnalysisEngine.formatNum(it) } ?: "—",
                         unit = "g",
                         icon = Icons.Outlined.Eco,
-                        tint = IconBlue,
-                        lightBg = TagBlueBg,
+                        tint = IconEmerald,
                         modifier = Modifier.weight(1f)
                     )
                     SheetMacroPill(
@@ -1161,7 +1072,6 @@ private fun QuickInspectBottomSheet(
                         unit = "g",
                         icon = Icons.Outlined.WaterDrop,
                         tint = IconRose,
-                        lightBg = TagRoseBg,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1200,31 +1110,22 @@ private fun QuickInspectBottomSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(
+                IslandPrimaryButton(
+                    label = "Full Nutrition",
+                    trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                     onClick = onFullNutrition,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Text(
-                        text = "Full Nutrition",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    height = 50.dp,
+                    modifier = Modifier.weight(1f)
+                )
                 Surface(
                     onClick = onCompare,
                     shape = CircleShape,
                     color = semantic.surfaceLow,
-                    border = BorderStroke(0.5.dp, semantic.subtleBorder),
-                    modifier = Modifier.height(48.dp)
+                    border = BorderStroke(0.75.dp, semantic.subtleBorder),
+                    modifier = Modifier.height(50.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 18.dp),
@@ -1256,21 +1157,19 @@ private fun SheetMacroPill(
     unit: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
-    lightBg: Color,
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalFoodLensColors.current
-    val bg = if (semantic.isDark) tint.copy(alpha = 0.14f) else lightBg
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = bg,
-        border = BorderStroke(0.5.dp, tint.copy(alpha = if (semantic.isDark) 0.28f else 0.15f))
+        shape = RoundedCornerShape(14.dp),
+        color = semantic.surfaceLow,
+        border = BorderStroke(0.5.dp, semantic.hairline)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
                 imageVector = icon,
@@ -1281,17 +1180,16 @@ private fun SheetMacroPill(
             Text(
                 text = if (value == "—") "—" else "$value$unit",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.5.sp
+                    fontSize = 12.sp
                 ).tabular(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                color = semantic.mutedText,
                 maxLines = 1
             )
         }

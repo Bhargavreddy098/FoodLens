@@ -51,21 +51,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
-import com.example.core.designsystem.IconAmber
-import com.example.core.designsystem.IconBlue
-import com.example.core.designsystem.IconEmerald
-import com.example.core.designsystem.IconPurple
-import com.example.core.designsystem.IconSky
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.MonoEyebrowStyle
-import com.example.core.designsystem.TagAmberBg
-import com.example.core.designsystem.TagBlueBg
-import com.example.core.designsystem.TagCyanBg
-import com.example.core.designsystem.TagGreenBg
-import com.example.core.designsystem.TagPurpleBg
-import com.example.core.designsystem.TonalIconBadge
 
 enum class SortAttribute(val label: String, val icon: ImageVector) {
     SCORE("Health score", Icons.Outlined.Verified),
@@ -162,42 +151,21 @@ fun SortFilterBottomSheet(
                     .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                // 1. Order Segmented Control
+                // 1. Spring-sliding Order Segmented Control
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Order",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = semantic.mutedText,
                         modifier = Modifier.padding(start = 4.dp)
                     )
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(0.5.dp, semantic.subtleBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            OrderSegmentButton(
-                                label = "Highest first",
-                                icon = Icons.Outlined.ArrowDownward,
-                                selected = draft.highestFirst,
-                                onClick = { draft = draft.copy(highestFirst = true) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            OrderSegmentButton(
-                                label = "Lowest first",
-                                icon = Icons.Outlined.ArrowUpward,
-                                selected = !draft.highestFirst,
-                                onClick = { draft = draft.copy(highestFirst = false) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+                    FoodLensSegmentedControl(
+                        options = listOf(true, false),
+                        selected = draft.highestFirst,
+                        onSelect = { draft = draft.copy(highestFirst = it) },
+                        labelProvider = { if (it) "Highest first" else "Lowest first" },
+                        iconProvider = { if (it) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward }
+                    )
                 }
 
                 // 2. Sort By Attribute List
@@ -205,26 +173,17 @@ fun SortFilterBottomSheet(
                     Text(
                         text = "Sort by",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = semantic.mutedText,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     GroupedListSection {
                         SortAttribute.entries.forEachIndexed { idx, attr ->
                             val selected = draft.sortBy == attr
-                            val (attrTint, attrBg) = when (attr) {
-                                SortAttribute.SCORE -> IconEmerald to TagGreenBg
-                                SortAttribute.GRADE -> IconBlue to TagBlueBg
-                                SortAttribute.PROCESSING -> IconEmerald to TagGreenBg
-                                SortAttribute.PROTEIN -> IconPurple to TagPurpleBg
-                                SortAttribute.SUGAR -> IconSky to TagCyanBg
-                                SortAttribute.DATE -> IconAmber to TagAmberBg
-                                SortAttribute.NAME -> IconBlue to TagBlueBg
-                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { draft = draft.copy(sortBy = attr) }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -232,18 +191,16 @@ fun SortFilterBottomSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    TonalIconBadge(
-                                        icon = attr.icon,
-                                        tint = attrTint,
-                                        lightContainer = attrBg,
-                                        size = 34.dp,
-                                        iconSize = 17.dp,
-                                        cornerRadius = 10.dp
+                                    Icon(
+                                        imageVector = attr.icon,
+                                        contentDescription = null,
+                                        tint = if (selected) MaterialTheme.colorScheme.secondary else semantic.mutedText,
+                                        modifier = Modifier.size(19.dp)
                                     )
                                     Text(
                                         text = attr.label,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -252,12 +209,12 @@ fun SortFilterBottomSheet(
                                         imageVector = Icons.Rounded.CheckCircle,
                                         contentDescription = "Selected",
                                         tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.size(21.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
                             if (idx < SortAttribute.entries.lastIndex) {
-                                GroupedDivider(startIndent = 56.dp)
+                                GroupedDivider(startIndent = 48.dp)
                             }
                         }
                     }
@@ -297,43 +254,6 @@ fun SortFilterBottomSheet(
 
                 Spacer(modifier = Modifier.height(16.dp))
             }
-        }
-    }
-}
-
-@Composable
-private fun OrderSegmentButton(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(9.dp),
-        color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-        border = if (selected) BorderStroke(0.5.dp, LocalFoodLensColors.current.subtleBorder) else null
-    ) {
-        Row(
-            modifier = Modifier.padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

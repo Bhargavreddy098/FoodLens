@@ -32,34 +32,53 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * Shared motion tokens adapted from open-ui interaction guides
- * (Alma snippets/056, GO Club snippets/082 & shots/1563, Bevel shots/0016 & snippets/040)
- * tailored to FoodLens's calm, tactile HealthTech aesthetic.
+ * FoodLens Physics-Based Motion & Haptic Choreography System.
+ * Zero linear/default ease-in-out transitions; all movement simulates physical mass.
  */
 object FoodLensMotion {
+    /** Signature calm liquid deceleration curve for spatial reveals and screen transitions. */
+    val SpatialEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
     val StandardOutEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     val CrispEaseInOut = FastOutSlowInEasing
 
     fun <T> snappySpring() = spring<T>(
-        dampingRatio = 0.72f,
-        stiffness = 460f
+        dampingRatio = 0.76f,
+        stiffness = 480f
     )
 
     fun <T> gentleSpring() = spring<T>(
-        dampingRatio = 0.80f,
-        stiffness = 280f
+        dampingRatio = 0.84f,
+        stiffness = 290f
+    )
+
+    fun <T> islandNavSpring() = spring<T>(
+        dampingRatio = 0.78f,
+        stiffness = 380f
     )
 
     fun <T> bouncyPopSpring() = spring<T>(
-        dampingRatio = 0.56f,
+        dampingRatio = 0.58f,
         stiffness = Spring.StiffnessMedium
     )
+}
+
+/** Subtle, intentional haptic cue vocabulary. */
+object FoodLensHaptics {
+    fun tick(haptic: HapticFeedback) {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
+    fun confirm(haptic: HapticFeedback) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
 }
 
 /**
@@ -83,11 +102,11 @@ fun rememberReducedMotion(): Boolean {
 
 /**
  * Tactile spring press dip bound to an existing InteractionSource so it never
- * steals click or scroll gestures (inspired by Alma snippets/033 & Bevel snippets/040).
+ * steals click or scroll gestures. Animates exclusively via GPU-safe transform scale.
  */
 fun Modifier.pressScale(
     interactionSource: InteractionSource,
-    pressedScale: Float = 0.965f
+    pressedScale: Float = 0.97f
 ): Modifier = composed {
     val reducedMotion = rememberReducedMotion()
     val pressed by interactionSource.collectIsPressedAsState()
@@ -103,13 +122,13 @@ fun Modifier.pressScale(
 }
 
 /**
- * Staggered fade + slide-up card arrival (inspired by Bevel shots/0016 & Alma shots/1671).
- * Content remains reachable even before motion finishes and snaps instantly under reduced motion.
+ * Heavy, calm fade + vertical glide entrance (transform + alpha only).
+ * Snaps immediately to rest when reduced motion is enabled.
  */
 fun Modifier.staggeredEntrance(
     index: Int,
     delayStepMs: Int = 55,
-    offsetYDp: Float = 16f
+    offsetYDp: Float = 14f
 ): Modifier = composed {
     val reducedMotion = rememberReducedMotion()
     var visible by remember { mutableStateOf(reducedMotion) }
@@ -125,7 +144,7 @@ fun Modifier.staggeredEntrance(
 
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 360, easing = FoodLensMotion.StandardOutEasing),
+        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 420, easing = FoodLensMotion.SpatialEasing),
         label = "entranceAlpha"
     )
     val offsetY by animateFloatAsState(
@@ -141,8 +160,7 @@ fun Modifier.staggeredEntrance(
 }
 
 /**
- * Synchronized pulsing dots indicator (inspired by GO Club shots/1563 AI processing dots)
- * used during Gemini explanation generation and product lookups.
+ * Synchronized pulsing dots indicator used during Gemini explanation and barcode lookups.
  */
 @Composable
 fun PulsingDotsIndicator(
@@ -197,7 +215,7 @@ fun PulsingDotsIndicator(
 
 /**
  * Subtle pop animation triggered whenever [active] changes after initial composition
- * (e.g., favorite heart or bookmark toggle).
+ * (e.g., favorite bookmark or heart toggle).
  */
 @Composable
 fun rememberTogglePopScale(active: Boolean): Float {

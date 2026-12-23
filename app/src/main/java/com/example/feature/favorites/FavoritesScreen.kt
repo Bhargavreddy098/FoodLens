@@ -14,39 +14,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.EmptyFavoritesIllustration
+import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
-import com.example.core.designsystem.IconRose
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.MonoTelemetryStyle
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
-import com.example.core.designsystem.TagRoseBg
-import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.FavoriteItem
 import com.example.domain.model.FoodProduct
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
     items: List<FavoriteItem>,
@@ -55,37 +55,29 @@ fun FavoritesScreen(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalFoodLensColors.current
+    val haptic = LocalHapticFeedback.current
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(top = 14.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Column(
+            modifier = Modifier.padding(top = 14.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            TonalIconBadge(
-                icon = Icons.Rounded.Favorite,
-                tint = IconRose,
-                lightContainer = TagRoseBg,
-                size = 38.dp,
-                iconSize = 19.dp,
-                cornerRadius = 11.dp
+            Text(
+                text = stringResource(R.string.favorites_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground
             )
-            Column {
+            if (items.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.favorites_title),
-                    style = MaterialTheme.typography.headlineMedium
+                    text = "${items.size} saved food${if (items.size == 1) "" else "s"} · swipe left to remove",
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = semantic.mutedText
                 )
-                if (items.isNotEmpty()) {
-                    Text(
-                        text = "${items.size} saved food${if (items.size == 1) "" else "s"}",
-                        style = MonoTelemetryStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
         }
 
@@ -114,55 +106,86 @@ fun FavoritesScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(vertical = 6.dp)
+                contentPadding = PaddingValues(top = 4.dp, bottom = 32.dp)
             ) {
                 item {
                     GroupedListSection(modifier = Modifier.staggeredEntrance(0)) {
                         items.forEachIndexed { idx, item ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onProductClick(item.barcode) }
-                                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ProductThumbnail(item.imageUrl, item.productName, size = 48.dp)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = item.productName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = item.brand ?: item.barcode,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                            val product = FoodProduct(
+                                barcode = item.barcode,
+                                name = item.productName,
+                                brand = item.brand,
+                                imageUrl = item.imageUrl,
+                                nutriScoreGrade = item.nutriScoreGrade
+                            )
+                            val dismissState = rememberSwipeToDismissBoxState(
+                                confirmValueChange = { value ->
+                                    if (value == SwipeToDismissBoxValue.EndToStart) {
+                                        FoodLensHaptics.tick(haptic)
+                                        onRemoveFavorite(product)
+                                        true
+                                    } else false
                                 }
-                                NutriScoreBadge(item.nutriScoreGrade, compact = true)
-                                IconButton(
-                                    onClick = {
-                                        onRemoveFavorite(
-                                            FoodProduct(
-                                                barcode = item.barcode,
-                                                name = item.productName,
-                                                brand = item.brand,
-                                                imageUrl = item.imageUrl,
-                                                nutriScoreGrade = item.nutriScoreGrade
-                                            )
+                            )
+                            SwipeToDismissBox(
+                                state = dismissState,
+                                enableDismissFromStartToEnd = false,
+                                backgroundContent = {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(semantic.negativeContainer)
+                                            .padding(horizontal = 20.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Delete,
+                                            contentDescription = "Remove favorite",
+                                            tint = semantic.negative,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .clickable { onProductClick(item.barcode) }
+                                        .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Favorite,
-                                        contentDescription = "Remove favorite",
-                                        tint = semantic.negative,
-                                        modifier = Modifier.size(19.dp)
-                                    )
+                                    ProductThumbnail(item.imageUrl, item.productName, size = 48.dp)
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.productName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = item.brand ?: item.barcode,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = semantic.mutedText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    NutriScoreBadge(item.nutriScoreGrade, compact = true)
+                                    IconButton(
+                                        onClick = {
+                                            FoodLensHaptics.tick(haptic)
+                                            onRemoveFavorite(product)
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Favorite,
+                                            contentDescription = "Remove favorite",
+                                            tint = semantic.negative,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                 }
                             }
                             if (idx < items.lastIndex) {

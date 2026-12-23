@@ -35,18 +35,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.core.designsystem.EmeraldSecondary
+import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.ForestDeep
 import com.example.core.designsystem.ForestPrimary
@@ -61,9 +58,8 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 /**
- * Home-specific interactive data visualizations.
- * Shared brand mark, icon badges, score numerals, and illustrations live in
- * com.example.core.designsystem.Visuals.
+ * Refined single-hue botanical weekly quality chart with quiet dashed average baseline
+ * and crisp floating tooltip pill.
  */
 @Composable
 internal fun InteractiveTrendBarChart(
@@ -77,12 +73,12 @@ internal fun InteractiveTrendBarChart(
     val haptic = LocalHapticFeedback.current
     val reducedMotion = rememberReducedMotion()
     val avgFraction = avgScore?.let { (it / 100f).coerceIn(0.18f, 0.94f) }
-    val dashColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
+    val dashColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(126.dp)
+            .height(128.dp)
     ) {
         if (avgFraction != null) {
             Canvas(
@@ -98,14 +94,14 @@ internal fun InteractiveTrendBarChart(
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
                     strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
                 )
             }
         }
 
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Bottom
         ) {
             dayStats.forEachIndexed { idx, stat ->
@@ -114,7 +110,7 @@ internal fun InteractiveTrendBarChart(
                 LaunchedEffect(stat.heightFrac, reducedMotion) {
                     if (reducedMotion) barGrown = true
                     else {
-                        delay(80L + idx * 45L)
+                        delay(70L + idx * 40L)
                         barGrown = true
                     }
                 }
@@ -123,22 +119,16 @@ internal fun InteractiveTrendBarChart(
                     animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
                     label = "trendBar_$idx"
                 )
-                val barBrush = when {
-                    isSelected && semantic.isDark -> Brush.verticalGradient(listOf(MintPrimaryDark, MintAccent.copy(alpha = 0.8f)))
-                    isSelected -> Brush.verticalGradient(listOf(ForestPrimary, EmeraldSecondary))
-                    stat.scanCount > 0 -> Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.56f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.30f)
-                        )
-                    )
-                    else -> Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
-                        )
-                    )
-                }
+                val barColor by animateColorAsState(
+                    targetValue = when {
+                        isSelected && semantic.isDark -> MintPrimaryDark
+                        isSelected -> ForestPrimary
+                        stat.scanCount > 0 -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.42f)
+                        else -> MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    animationSpec = if (reducedMotion) tween(0) else tween(200),
+                    label = "trendBarColor_$idx"
+                )
 
                 Column(
                     modifier = Modifier
@@ -147,25 +137,24 @@ internal fun InteractiveTrendBarChart(
                         .clip(RoundedCornerShape(8.dp))
                         .clickable {
                             if (selectedIdx != idx) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                FoodLensHaptics.tick(haptic)
                                 onSelectDay(idx)
                             }
                         },
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(modifier = Modifier.height(20.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.height(22.dp), contentAlignment = Alignment.Center) {
                         if (isSelected) {
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = CircleShape,
                                 color = if (semantic.isDark) MintAccent else ForestPrimary
                             ) {
                                 Text(
                                     text = stat.avgScore?.toString() ?: "—",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.5.dp),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 10.sp,
+                                        fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold
                                     ).tabular(),
                                     color = if (semantic.isDark) ForestDeep else Color.White,
@@ -179,20 +168,19 @@ internal fun InteractiveTrendBarChart(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height((74 * animFrac.coerceIn(0.08f, 1f)).dp)
-                            .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                            .background(barBrush)
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                            .background(barColor)
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(7.dp))
                     Text(
                         text = stat.dayInitial,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         ),
                         color = if (isSelected) {
                             if (semantic.isDark) MintAccent else ForestPrimary
-                        } else MaterialTheme.colorScheme.onSurfaceVariant
+                        } else semantic.mutedText
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Box(
@@ -230,17 +218,17 @@ internal fun InteractiveMacroAuraRing(
     LaunchedEffect(fraction, reducedMotion) { started = true }
     val animFrac by animateFloatAsState(
         targetValue = if (started) fraction.coerceIn(0f, 1f) else 0f,
-        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 700, easing = FoodLensMotion.StandardOutEasing),
+        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 720, easing = FoodLensMotion.SpatialEasing),
         label = "auraRing_$label"
     )
     val tileBg by animateColorAsState(
         targetValue = when {
             semantic.isDark && selected -> MaterialTheme.colorScheme.surfaceContainerHigh
-            semantic.isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
-            selected -> Color.White.copy(alpha = 0.16f)
-            else -> Color.White.copy(alpha = 0.06f)
+            semantic.isDark -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
+            selected -> Color.White.copy(alpha = 0.14f)
+            else -> Color.White.copy(alpha = 0.05f)
         },
-        animationSpec = if (reducedMotion) tween(0) else tween(180),
+        animationSpec = if (reducedMotion) tween(0) else tween(200),
         label = "auraBg_$label"
     )
 
@@ -252,7 +240,7 @@ internal fun InteractiveMacroAuraRing(
         color = tileBg,
         border = BorderStroke(
             width = if (selected) 1.dp else 0.5.dp,
-            color = if (selected) ringColor.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.08f)
+            color = if (selected) ringColor.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.09f)
         )
     ) {
         Column(
@@ -262,7 +250,7 @@ internal fun InteractiveMacroAuraRing(
         ) {
             Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.size(52.dp)) {
-                    val strokePx = 4.5.dp.toPx()
+                    val strokePx = 4.dp.toPx()
                     val inset = strokePx / 2f + 1.dp.toPx()
                     val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
                     val topLeft = Offset(inset, inset)
@@ -272,19 +260,16 @@ internal fun InteractiveMacroAuraRing(
                     drawArc(trackColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(strokePx, cap = StrokeCap.Round))
                     if (animFrac > 0.01f) {
                         val sweep = 360f * animFrac
-                        drawArc(ringColor.copy(alpha = 0.22f), -90f, sweep, false, topLeft, arcSize, style = Stroke(strokePx * 1.9f, cap = StrokeCap.Round))
                         drawArc(ringColor, -90f, sweep, false, topLeft, arcSize, style = Stroke(strokePx, cap = StrokeCap.Round))
                         val rad = Math.toRadians((-90f + sweep).toDouble())
                         val tx = center.x + radius * cos(rad).toFloat()
                         val ty = center.y + radius * sin(rad).toFloat()
-                        drawCircle(ringColor.copy(alpha = 0.35f), strokePx * 0.9f, Offset(tx, ty))
-                        drawCircle(Color.White, strokePx * 0.42f, Offset(tx, ty))
+                        drawCircle(Color.White, strokePx * 0.36f, Offset(tx, ty))
                     }
                 }
                 Text(
                     text = valueText,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     ).tabular(),
@@ -295,10 +280,9 @@ internal fun InteractiveMacroAuraRing(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    letterSpacing = 0.1.sp
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                 ),
-                color = onHeroColor,
+                color = onHeroColor.copy(alpha = if (selected) 1f else 0.85f),
                 maxLines = 1
             )
         }

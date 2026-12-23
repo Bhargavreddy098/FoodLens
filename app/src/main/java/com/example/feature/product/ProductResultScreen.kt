@@ -89,18 +89,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.common.UiState
+import com.example.core.designsystem.DoubleBezelCard
 import com.example.core.designsystem.FoodLensCard
+import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.FoodLensScoreRing
+import com.example.core.designsystem.FoodLensTopBar
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
 import com.example.core.designsystem.IconAmber
+import com.example.core.designsystem.IslandPrimaryButton
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MacroStackedBar
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
-import com.example.core.designsystem.MonoTelemetryStyle
 import com.example.core.designsystem.NotFoundIllustration
 import com.example.core.designsystem.NovaStepGraphic
 import com.example.core.designsystem.NutriScoreC
@@ -192,69 +195,35 @@ fun ProductResultScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Contextual Top Bar matching Stitch ProductNutritionDetail.html
-            Surface(color = MaterialTheme.colorScheme.background) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            HeaderCircleButton(
-                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                                onClick = onBack,
-                                modifier = Modifier.testTag("product_back_button")
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Food Details",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = barcode,
-                                    style = MonoTelemetryStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
-                            if (currentProduct != null) {
-                                val bookmarkPop = rememberTogglePopScale(isFavorite)
-                                HeaderCircleButton(
-                                    icon = if (isFavorite) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
-                                    contentDescription = if (isFavorite) "Remove from saved" else "Save food",
-                                    tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onToggleFavorite(currentProduct)
-                                    },
-                                    modifier = Modifier
-                                        .graphicsLayer {
-                                            scaleX = bookmarkPop
-                                            scaleY = bookmarkPop
-                                        }
-                                        .testTag("product_favorite_button")
-                                )
-                            }
-                        }
+            // Unified Contextual Top Bar
+            FoodLensTopBar(
+                title = "Food Details",
+                subtitle = barcode,
+                subtitleIsMono = true,
+                onBack = onBack,
+                backTestTag = "product_back_button",
+                trailing = {
+                    ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                    if (currentProduct != null) {
+                        val bookmarkPop = rememberTogglePopScale(isFavorite)
+                        HeaderCircleButton(
+                            icon = if (isFavorite) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (isFavorite) "Remove from saved" else "Save food",
+                            tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+                            onClick = {
+                                FoodLensHaptics.tick(haptic)
+                                onToggleFavorite(currentProduct)
+                            },
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    scaleX = bookmarkPop
+                                    scaleY = bookmarkPop
+                                }
+                                .testTag("product_favorite_button")
+                        )
                     }
-                    HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
                 }
-            }
+            )
 
             Box(
                 modifier = Modifier
@@ -409,9 +378,13 @@ fun ProductResultScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            // 1. Editorial Product Hero + Circular Health Score Ring
+                            // 1. Double-Bezel Editorial Product Hero + Health Score Ring
                             item {
-                                FoodLensCard(modifier = Modifier.staggeredEntrance(0)) {
+                                DoubleBezelCard(
+                                    modifier = Modifier.staggeredEntrance(0),
+                                    outerRadius = 26.dp,
+                                    bezelPadding = 5.dp
+                                ) {
                                     Column(
                                         modifier = Modifier.padding(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -734,8 +707,8 @@ fun ProductResultScreen(
                                                     modifier = Modifier.size(19.dp)
                                                 )
                                                 Text(
-                                                    text = "QUICK TAKEAWAY",
-                                                    style = MaterialTheme.typography.labelSmall,
+                                                    text = "Quick takeaway",
+                                                    style = MaterialTheme.typography.labelMedium,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = if (semantic.isDark) MintAccent else MintSoft
                                                 )
@@ -1284,7 +1257,7 @@ fun ProductResultScreen(
                 }
             }
 
-            // Sticky Bottom Action Bar matching Stitch ProductNutritionDetail.html
+            // Sticky Bottom Action Bar with IslandPrimaryButton
             if (currentProduct != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
@@ -1300,52 +1273,27 @@ fun ProductResultScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val compareInteraction = remember { MutableInteractionSource() }
-                            Surface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onCompare(currentProduct)
-                                },
-                                interactionSource = compareInteraction,
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
+                            IslandPrimaryButton(
+                                label = "Compare food",
+                                trailingIcon = Icons.Outlined.CompareArrows,
+                                onClick = { onCompare(currentProduct) },
+                                height = 52.dp,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(50.dp)
-                                    .pressScale(compareInteraction, pressedScale = 0.96f)
                                     .testTag("product_compare_button")
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.CompareArrows,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Compare food",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                }
-                            }
+                            )
                             val shareInteraction = remember { MutableInteractionSource() }
                             Surface(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    FoodLensHaptics.tick(haptic)
                                     shareProduct(currentProduct)
                                 },
                                 interactionSource = shareInteraction,
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(0.5.dp, semantic.subtleBorder),
+                                border = BorderStroke(0.75.dp, semantic.subtleBorder),
                                 modifier = Modifier
-                                    .size(50.dp)
+                                    .size(52.dp)
                                     .pressScale(shareInteraction, pressedScale = 0.90f)
                                     .testTag("product_share_button")
                             ) {

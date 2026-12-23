@@ -17,7 +17,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,25 +28,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CompareArrows
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,10 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -75,22 +68,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.core.designsystem.DoubleBezelCard
 import com.example.core.designsystem.FoodLensBrandMark
+import com.example.core.designsystem.FoodLensHaptics
 import com.example.core.designsystem.FoodLensMotion
-import com.example.core.designsystem.IconBlue
-import com.example.core.designsystem.IconEmerald
-import com.example.core.designsystem.IconPurple
+import com.example.core.designsystem.IslandPrimaryButton
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.MintSoft
-import com.example.core.designsystem.MonoEyebrowStyle
-import com.example.core.designsystem.PulsingDotsIndicator
-import com.example.core.designsystem.TagBlueBg
-import com.example.core.designsystem.TagGreenBg
-import com.example.core.designsystem.TagPurpleBg
-import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.designsystem.staggeredEntrance
+import com.example.core.designsystem.tabular
 import com.example.feature.authentication.onGoogleSignInClicked
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
@@ -99,10 +86,7 @@ private data class OnboardingPage(
     val stepLabel: String,
     val imageRes: Int,
     val titleRes: Int,
-    val bodyRes: Int,
-    val icon: ImageVector,
-    val tint: Color,
-    val lightBg: Color
+    val bodyRes: Int
 )
 
 @Composable
@@ -112,9 +96,9 @@ fun OnboardingScreen(
 ) {
     val pages = remember {
         listOf(
-            OnboardingPage("01 / 03 · SCAN", R.drawable.img_onboarding_scan, R.string.onboarding_title_1, R.string.onboarding_body_1, Icons.Outlined.QrCodeScanner, IconEmerald, TagGreenBg),
-            OnboardingPage("02 / 03 · UNDERSTAND", R.drawable.img_onboarding_ingredients, R.string.onboarding_title_2, R.string.onboarding_body_2, Icons.Outlined.Science, IconPurple, TagPurpleBg),
-            OnboardingPage("03 / 03 · COMPARE", R.drawable.img_onboarding_compare, R.string.onboarding_title_3, R.string.onboarding_body_3, Icons.Outlined.CompareArrows, IconBlue, TagBlueBg)
+            OnboardingPage("Step 1 of 3 · Scan", R.drawable.img_onboarding_scan, R.string.onboarding_title_1, R.string.onboarding_body_1),
+            OnboardingPage("Step 2 of 3 · Understand", R.drawable.img_onboarding_ingredients, R.string.onboarding_title_2, R.string.onboarding_body_2),
+            OnboardingPage("Step 3 of 3 · Compare", R.drawable.img_onboarding_compare, R.string.onboarding_title_3, R.string.onboarding_body_3)
         )
     }
     val pagerState = rememberPagerState(pageCount = { pages.size })
@@ -126,10 +110,10 @@ fun OnboardingScreen(
     val reducedMotion = rememberReducedMotion()
     val floatTransition = rememberInfiniteTransition(label = "onboardingFloat")
     val idleFloatY by floatTransition.animateFloat(
-        initialValue = -5f,
-        targetValue = 5f,
+        initialValue = -3.5f,
+        targetValue = 3.5f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "onboardingFloatY"
@@ -156,7 +140,7 @@ fun OnboardingScreen(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top brand & skip bar
+                // Minimal editorial brand & skip header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -166,13 +150,10 @@ fun OnboardingScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        FoodLensBrandMark(size = 36.dp)
+                        FoodLensBrandMark(size = 34.dp)
                         Text(
                             text = "FoodLens",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                letterSpacing = (-0.4).sp,
-                                fontWeight = FontWeight.Bold
-                            ),
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
@@ -183,7 +164,7 @@ fun OnboardingScreen(
                         Text(
                             text = stringResource(R.string.action_skip),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = semantic.mutedText
                         )
                     }
                 }
@@ -195,90 +176,77 @@ fun OnboardingScreen(
                         .fillMaxWidth()
                 ) { pageIndex ->
                     val page = pages[pageIndex]
-                    // Parallax scale, fade, and gentle idle float (inspired by Foodllama shots/1489 & Alma shots/1629)
                     val pageOffset = (
                         (pagerState.currentPage - pageIndex) + pagerState.currentPageOffsetFraction
                         ).absoluteValue.coerceIn(0f, 1f)
-                    val cardScale = if (reducedMotion) 1f else 1f - (pageOffset * 0.08f)
-                    val cardAlpha = if (reducedMotion) 1f else 1f - (pageOffset * 0.42f)
-                    val textShiftX = if (reducedMotion) 0f else (pagerState.currentPageOffsetFraction * -18f)
+                    val cardScale = if (reducedMotion) 1f else 1f - (pageOffset * 0.06f)
+                    val cardAlpha = if (reducedMotion) 1f else 1f - (pageOffset * 0.35f)
+                    val textShiftX = if (reducedMotion) 0f else (pagerState.currentPageOffsetFraction * -14f)
+
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(vertical = 12.dp)
+                            .padding(vertical = 8.dp)
                             .graphicsLayer { alpha = cardAlpha },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(248.dp)
-                                .graphicsLayer {
-                                    scaleX = cardScale
-                                    scaleY = cardScale
-                                    translationY = if (reducedMotion) 0f else idleFloatY * density
-                                },
-                            contentAlignment = Alignment.Center
+                        DoubleBezelCard(
+                            outerRadius = 28.dp,
+                            bezelPadding = 6.dp,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = cardScale
+                                scaleY = cardScale
+                                translationY = if (reducedMotion) 0f else idleFloatY * density
+                            }
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(236.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (semantic.isDark) page.tint.copy(alpha = 0.14f)
-                                        else MintSoft.copy(alpha = 0.55f)
-                                    )
-                            )
-                            Image(
-                                painter = painterResource(id = page.imageRes),
-                                contentDescription = stringResource(page.titleRes),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(232.dp)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .border(0.75.dp, semantic.subtleBorder, RoundedCornerShape(22.dp))
-                            )
+                                    .height(276.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = page.imageRes),
+                                    contentDescription = stringResource(page.titleRes),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                colorStops = arrayOf(
+                                                    0.55f to Color.Transparent,
+                                                    1f to Color(0x4D0A0D0B)
+                                                )
+                                            )
+                                        )
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(26.dp))
+
+                        Spacer(modifier = Modifier.height(30.dp))
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .graphicsLayer { translationX = textShiftX * density }
                                 .staggeredEntrance(0, offsetYDp = 12f)
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (semantic.isDark) page.tint.copy(alpha = 0.16f) else page.lightBg,
-                                border = BorderStroke(0.5.dp, page.tint.copy(alpha = if (semantic.isDark) 0.3f else 0.18f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = page.icon,
-                                        contentDescription = null,
-                                        tint = page.tint,
-                                        modifier = Modifier.size(13.5.dp)
-                                    )
-                                    Text(
-                                        text = page.stepLabel,
-                                        style = MonoEyebrowStyle,
-                                        color = if (semantic.isDark) page.tint else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = page.stepLabel,
+                                style = MaterialTheme.typography.labelMedium.tabular(),
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(page.titleRes),
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontSize = 24.sp,
-                                    lineHeight = 29.sp,
-                                    letterSpacing = (-0.55).sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontSize = 27.sp,
+                                    lineHeight = 32.sp,
+                                    letterSpacing = (-0.8).sp
                                 ),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 textAlign = TextAlign.Center
@@ -286,26 +254,26 @@ fun OnboardingScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(page.bodyRes),
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 10.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp)
                             )
                         }
                     }
                 }
 
-                // Spring-animated pill pager indicator
+                // Spring-animated minimal pill pager indicator
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(vertical = 14.dp)
+                    modifier = Modifier.padding(vertical = 18.dp)
                 ) {
                     repeat(pages.size) { idx ->
                         val active = pagerState.currentPage == idx
                         val dotWidth by animateDpAsState(
-                            targetValue = if (active) 24.dp else 6.dp,
-                            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.snappySpring(),
+                            targetValue = if (active) 26.dp else 6.dp,
+                            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.islandNavSpring(),
                             label = "onboardDotWidth_$idx"
                         )
                         val dotColor by animateColorAsState(
@@ -329,7 +297,7 @@ fun OnboardingScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = 10.dp)
                     )
                 }
 
@@ -340,7 +308,7 @@ fun OnboardingScreen(
                         if (reducedMotion) {
                             fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                         } else {
-                            (fadeIn(tween(240, easing = FoodLensMotion.StandardOutEasing)) +
+                            (fadeIn(tween(260, easing = FoodLensMotion.SpatialEasing)) +
                                 slideInVertically { it / 6 }) togetherWith
                                 (fadeOut(tween(140)) + slideOutVertically { -it / 8 })
                         }
@@ -349,30 +317,19 @@ fun OnboardingScreen(
                 ) { lastPage ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (!lastPage) {
-                            val nextInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            IslandPrimaryButton(
+                                label = stringResource(R.string.action_next),
+                                trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     scope.launch {
                                         pagerState.animateScrollToPage(pagerState.currentPage + 1)
                                     }
                                 },
-                                interactionSource = nextInteraction,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
-                                    .pressScale(nextInteraction, pressedScale = 0.96f)
-                                    .testTag("onboarding_next_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_next),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
+                                    .testTag("onboarding_next_button")
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                             TextButton(
                                 onClick = onFinished,
                                 modifier = Modifier
@@ -382,15 +339,17 @@ fun OnboardingScreen(
                                 Text(
                                     text = stringResource(R.string.onboarding_continue_guest),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = semantic.mutedText
                                 )
                             }
                         } else {
-                            val googleInteraction = remember { MutableInteractionSource() }
                             val guestInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            IslandPrimaryButton(
+                                label = stringResource(R.string.onboarding_continue_google),
+                                trailingIcon = Icons.Rounded.Check,
+                                loading = isSigningIn,
+                                enabled = !isSigningIn,
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     isSigningIn = true
                                     authError = null
                                     onGoogleSignInClicked(
@@ -408,41 +367,24 @@ fun OnboardingScreen(
                                         onAuthCancelled = { isSigningIn = false }
                                     )
                                 },
-                                interactionSource = googleInteraction,
-                                enabled = !isSigningIn,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
-                                    .pressScale(googleInteraction, pressedScale = 0.96f)
-                                    .testTag("onboarding_google_signin_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-                            ) {
-                                if (isSigningIn) {
-                                    PulsingDotsIndicator(
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        dotSize = 6.dp,
-                                        spacing = 5.dp
-                                    )
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.onboarding_continue_google),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
+                                    .testTag("onboarding_google_signin_button")
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
                             OutlinedButton(
-                                onClick = onFinished,
+                                onClick = {
+                                    FoodLensHaptics.tick(haptic)
+                                    onFinished()
+                                },
                                 interactionSource = guestInteraction,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp)
-                                    .pressScale(guestInteraction, pressedScale = 0.96f)
+                                    .pressScale(guestInteraction, pressedScale = 0.97f)
                                     .testTag("onboarding_guest_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(0.5.dp, semantic.subtleBorder),
+                                shape = CircleShape,
+                                border = BorderStroke(0.75.dp, semantic.subtleBorder),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 )
@@ -453,17 +395,18 @@ fun OnboardingScreen(
                                     fontWeight = FontWeight.Medium
                                 )
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(R.string.auth_google_signin_note),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                                color = semantic.mutedText,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 8.dp)
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             }
         }
     }
