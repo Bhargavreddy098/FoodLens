@@ -876,7 +876,7 @@ fun GroupedListSection(
         color = containerColor,
         border = BorderStroke(0.75.dp, borderColor),
         tonalElevation = 0.dp,
-        shadowElevation = elevation
+        shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
