@@ -1,12 +1,9 @@
 package com.example.feature.profile
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
@@ -34,6 +32,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,10 +55,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,18 +65,11 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import coil.compose.AsyncImage
 import com.example.R
-import com.example.core.designsystem.DoubleBezelCard
 import com.example.core.designsystem.FoodLensCard
-import com.example.core.designsystem.FoodLensHaptics
-import com.example.core.designsystem.FoodLensSegmentedControl
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.PulsingDotsIndicator
 import com.example.core.designsystem.ThemeToggleButton
-import com.example.core.designsystem.pressScale
-import com.example.core.designsystem.rememberReducedMotion
-import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.data.local.LocalAppSettings
 import com.example.domain.model.AppLanguage
@@ -125,14 +115,14 @@ fun ProfileScreen(
     onOpenDietaryPrefs: () -> Unit,
     onOpenAbout: (String) -> Unit,
     onDeleteAllData: () -> Unit,
+    onOpenNutritionGoals: () -> Unit = {},
+    onOpenSavedMeals: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val semantic = LocalFoodLensColors.current
-    val haptic = LocalHapticFeedback.current
-    val reducedMotion = rememberReducedMotion()
 
     var isSigningIn by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -191,13 +181,9 @@ fun ProfileScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // 1. Double-Bezel Identity & Backup Card with 3-Column Stats
+            // 1. Identity & Backup Card with 3-Column Real Stats
             item {
-                DoubleBezelCard(
-                    modifier = Modifier.staggeredEntrance(0),
-                    outerRadius = 26.dp,
-                    bezelPadding = 5.dp
-                ) {
+                FoodLensCard {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -292,10 +278,10 @@ fun ProfileScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (isSigningIn) {
-                                            PulsingDotsIndicator(
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                dotSize = 5.dp,
-                                                spacing = 4.dp
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(16.dp),
+                                                strokeWidth = 2.dp,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
                                         } else {
                                             Text(
@@ -347,10 +333,7 @@ fun ProfileScreen(
 
             // 2. Allergy & Diet Alerts (Interactive Chips)
             item {
-                Column(
-                    modifier = Modifier.staggeredEntrance(1),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -387,28 +370,8 @@ fun ProfileScreen(
                             ) {
                                 QuickAlertChips.forEach { (key, label) ->
                                     val selected = key in settings.dietaryPreferences.allergens
-                                    val chipInteraction = remember { MutableInteractionSource() }
-                                    val chipBg by animateColorAsState(
-                                        targetValue = if (selected) {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceVariant
-                                        },
-                                        animationSpec = if (reducedMotion) tween(0) else tween(200),
-                                        label = "allergyBg_$key"
-                                    )
-                                    val chipFg by animateColorAsState(
-                                        targetValue = if (selected) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                        animationSpec = if (reducedMotion) tween(0) else tween(200),
-                                        label = "allergyFg_$key"
-                                    )
                                     Surface(
                                         onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             val nextAllergens = if (selected) {
                                                 settings.dietaryPreferences.allergens - key
                                             } else {
@@ -418,10 +381,12 @@ fun ProfileScreen(
                                                 settings.dietaryPreferences.copy(allergens = nextAllergens)
                                             )
                                         },
-                                        interactionSource = chipInteraction,
-                                        modifier = Modifier.pressScale(chipInteraction, pressedScale = 0.94f),
                                         shape = CircleShape,
-                                        color = chipBg,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        },
                                         border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
                                     ) {
                                         Text(
@@ -429,7 +394,11 @@ fun ProfileScreen(
                                             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = chipFg
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
                                         )
                                     }
                                 }
@@ -441,10 +410,7 @@ fun ProfileScreen(
 
             // 3. App Settings (Appearance & Language)
             item {
-                Column(
-                    modifier = Modifier.staggeredEntrance(2),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "App preferences",
                         style = MaterialTheme.typography.labelSmall,
@@ -453,18 +419,17 @@ fun ProfileScreen(
                     )
                     GroupedListSection {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.DarkMode,
-                                    contentDescription = null,
-                                    tint = semantic.mutedText,
-                                    modifier = Modifier.size(19.dp)
+                                TintedIconBadge(
+                                    icon = Icons.Outlined.DarkMode,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    background = MaterialTheme.colorScheme.secondaryContainer
                                 )
                                 Column {
                                     Text(
@@ -475,38 +440,33 @@ fun ProfileScreen(
                                     Text(
                                         text = "Choose light, dark, or match your phone",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = semantic.mutedText
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                            FoodLensSegmentedControl(
-                                options = listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM),
+                            SegmentedOptionBar(
+                                options = listOf(
+                                    ThemeMode.LIGHT to "Light",
+                                    ThemeMode.DARK to "Dark",
+                                    ThemeMode.SYSTEM to "Auto"
+                                ),
                                 selected = settings.themeMode,
-                                onSelect = onThemeChange,
-                                labelProvider = {
-                                    when (it) {
-                                        ThemeMode.LIGHT -> "Light"
-                                        ThemeMode.DARK -> "Dark"
-                                        ThemeMode.SYSTEM -> "Auto"
-                                    }
-                                },
-                                height = 40.dp
+                                onSelect = onThemeChange
                             )
                         }
-                        GroupedDivider(startIndent = 16.dp)
+                        GroupedDivider(startIndent = 14.dp)
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Language,
-                                    contentDescription = null,
-                                    tint = semantic.mutedText,
-                                    modifier = Modifier.size(19.dp)
+                                TintedIconBadge(
+                                    icon = Icons.Outlined.Language,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    background = MaterialTheme.colorScheme.surfaceContainer
                                 )
                                 Column {
                                     Text(
@@ -517,21 +477,39 @@ fun ProfileScreen(
                                     Text(
                                         text = "Pick the language you read best",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = semantic.mutedText
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                            FoodLensSegmentedControl(
-                                options = AppLanguage.entries,
+                            SegmentedOptionBar(
+                                options = AppLanguage.entries.map { it to it.label.substringBefore(" (") },
                                 selected = settings.language,
-                                onSelect = onLanguageChange,
-                                labelProvider = { it.label.substringBefore(" (") },
-                                height = 40.dp
+                                onSelect = onLanguageChange
                             )
                         }
-                        GroupedDivider(startIndent = 16.dp)
+                        GroupedDivider(startIndent = 14.dp)
+                        SettingsRow(
+                            icon = Icons.Outlined.TrackChanges,
+                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            iconBg = MaterialTheme.colorScheme.primaryContainer,
+                            title = "Nutrition goals & plan",
+                            subtitle = "${settings.nutritionTargets.calorieTarget} cal target · ${settings.monthlyAiScansUsed}/5 free AI scans",
+                            onClick = onOpenNutritionGoals
+                        )
+                        GroupedDivider(startIndent = 14.dp)
+                        SettingsRow(
+                            icon = Icons.Outlined.BookmarkBorder,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
+                            title = "Saved meal memory",
+                            subtitle = "Reuse your confirmed recipes in one tap",
+                            onClick = onOpenSavedMeals
+                        )
+                        GroupedDivider(startIndent = 14.dp)
                         SettingsRow(
                             icon = Icons.Outlined.AutoAwesome,
+                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            iconBg = MaterialTheme.colorScheme.secondaryContainer,
                             title = "More diet goals",
                             subtitle = "Vegetarian, vegan, less sugar, or more protein",
                             onClick = onOpenDietaryPrefs
@@ -542,31 +520,34 @@ fun ProfileScreen(
 
             // 4. Help & Account Actions
             item {
-                Column(
-                    modifier = Modifier.staggeredEntrance(3),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "About & privacy",
                         style = MaterialTheme.typography.labelSmall,
-                        color = semantic.mutedText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     GroupedListSection {
                         SettingsRow(
                             icon = Icons.Outlined.Description,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
                             title = "Where food info comes from",
                             onClick = { onOpenAbout("sources") }
                         )
-                        GroupedDivider(startIndent = 48.dp)
+                        GroupedDivider(startIndent = 58.dp)
                         SettingsRow(
                             icon = Icons.Outlined.Science,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
                             title = "How scores work",
                             onClick = { onOpenAbout("methodology") }
                         )
-                        GroupedDivider(startIndent = 48.dp)
+                        GroupedDivider(startIndent = 58.dp)
                         SettingsRow(
                             icon = Icons.Outlined.Shield,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconBg = MaterialTheme.colorScheme.surfaceContainer,
                             title = "Privacy & permissions",
                             onClick = { onOpenAbout("privacy") }
                         )
@@ -687,37 +668,95 @@ private fun ProfileStatItem(
 }
 
 @Composable
+private fun <T> SegmentedOptionBar(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit
+) {
+    val semantic = LocalFoodLensColors.current
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(0.5.dp, semantic.subtleBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            options.forEach { (value, label) ->
+                val isSelected = value == selected
+                Surface(
+                    onClick = { onSelect(value) },
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    border = if (isSelected) BorderStroke(0.5.dp, semantic.subtleBorder) else null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TintedIconBadge(
+    icon: ImageVector,
+    tint: Color,
+    background: Color
+) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(background),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
 private fun SettingsRow(
     icon: ImageVector,
+    iconTint: Color,
+    iconBg: Color,
     title: String,
     subtitle: String? = null,
     onClick: () -> Unit
 ) {
-    val semantic = LocalFoodLensColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = semantic.mutedText,
-            modifier = Modifier.size(19.dp)
-        )
-        Spacer(modifier = Modifier.width(14.dp))
+        TintedIconBadge(icon, iconTint, iconBg)
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Icon(
             Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = semantic.mutedText.copy(alpha = 0.7f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.size(18.dp)
         )
     }

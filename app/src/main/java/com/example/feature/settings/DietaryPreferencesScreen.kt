@@ -1,7 +1,6 @@
 package com.example.feature.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,23 +15,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Eco
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,8 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,13 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.EyebrowLabel
 import com.example.core.designsystem.FoodLensCard
-import com.example.core.designsystem.FoodLensHaptics
-import com.example.core.designsystem.FoodLensTopBar
-import com.example.core.designsystem.IslandPrimaryButton
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.PrivacyShieldIllustration
-import com.example.core.designsystem.pressScale
-import com.example.core.designsystem.staggeredEntrance
 import com.example.domain.model.UserDietaryPreferences
 
 private val DietOptions = listOf(
@@ -83,7 +77,7 @@ private val AllergenOptions = listOf(
     "fish" to "Fish"
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DietaryPreferencesScreen(
     initialPrefs: UserDietaryPreferences,
@@ -93,7 +87,6 @@ fun DietaryPreferencesScreen(
     BackHandler(onBack = onBack)
 
     val semantic = LocalFoodLensColors.current
-    val haptic = LocalHapticFeedback.current
     var dietary by remember { mutableStateOf(initialPrefs.dietaryPreferences) }
     var goals by remember { mutableStateOf(initialPrefs.nutritionGoals) }
     var allergens by remember { mutableStateOf(initialPrefs.allergens) }
@@ -101,12 +94,25 @@ fun DietaryPreferencesScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Box(modifier = Modifier.statusBarsPadding()) {
-                FoodLensTopBar(
-                    title = stringResource(R.string.settings_dietary),
-                    onBack = onBack
-                )
-            }
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
+                title = {
+                    Text(
+                        text = stringResource(R.string.settings_dietary),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back)
+                        )
+                    }
+                }
+            )
         },
         bottomBar = {
             Surface(
@@ -121,11 +127,8 @@ fun DietaryPreferencesScreen(
                             .navigationBarsPadding()
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        IslandPrimaryButton(
-                            label = stringResource(R.string.action_save),
-                            trailingIcon = Icons.Rounded.Check,
+                        Button(
                             onClick = {
-                                FoodLensHaptics.confirm(haptic)
                                 onSave(
                                     UserDietaryPreferences(
                                         dietaryPreferences = dietary,
@@ -137,8 +140,17 @@ fun DietaryPreferencesScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("dietary_save_button")
-                        )
+                                .height(50.dp)
+                                .testTag("dietary_save_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_save),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
@@ -148,21 +160,25 @@ fun DietaryPreferencesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 FoodLensCard(
-                    modifier = Modifier.staggeredEntrance(0),
                     containerColor = semantic.mintContainer,
-                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Top
                     ) {
-                        PrivacyShieldIllustration(sizeDp = 42.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Optional and easy to change anytime. Your choices stay private and never change a food's grade. Always check the package label for allergies.",
                             style = MaterialTheme.typography.bodySmall,
@@ -177,8 +193,7 @@ fun DietaryPreferencesScreen(
                     label = "Dietary preferences",
                     options = DietOptions,
                     selected = dietary,
-                    onToggle = { key -> dietary = if (key in dietary) dietary - key else dietary + key },
-                    headerIcon = Icons.Outlined.Eco
+                    onToggle = { key -> dietary = if (key in dietary) dietary - key else dietary + key }
                 )
             }
 
@@ -187,8 +202,7 @@ fun DietaryPreferencesScreen(
                     label = "Nutrition goals",
                     options = GoalOptions,
                     selected = goals,
-                    onToggle = { key -> goals = if (key in goals) goals - key else goals + key },
-                    headerIcon = Icons.Outlined.FitnessCenter
+                    onToggle = { key -> goals = if (key in goals) goals - key else goals + key }
                 )
             }
 
@@ -198,8 +212,7 @@ fun DietaryPreferencesScreen(
                     options = AllergenOptions,
                     selected = allergens,
                     onToggle = { key -> allergens = if (key in allergens) allergens - key else allergens + key },
-                    isAlertTone = true,
-                    headerIcon = Icons.Outlined.WarningAmber
+                    isAlertTone = true
                 )
             }
 
@@ -215,50 +228,30 @@ private fun PreferenceChipGroup(
     options: List<Pair<String, String>>,
     selected: Set<String>,
     onToggle: (String) -> Unit,
-    isAlertTone: Boolean = false,
-    headerIcon: ImageVector
+    isAlertTone: Boolean = false
 ) {
     val semantic = LocalFoodLensColors.current
-    val haptic = LocalHapticFeedback.current
-    Column(
-        modifier = Modifier.staggeredEntrance(1),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        EyebrowLabel(
+            text = label,
             modifier = Modifier.padding(start = 4.dp)
-        ) {
-            Icon(
-                imageVector = headerIcon,
-                contentDescription = null,
-                tint = if (isAlertTone) semantic.negative else semantic.mutedText,
-                modifier = Modifier.size(17.dp)
-            )
-            EyebrowLabel(text = label)
-        }
+        )
         FoodLensCard {
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
+                    .padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 options.forEach { (key, title) ->
                     val isSelected = key in selected
-                    val selectedContainer = if (isAlertTone) semantic.negativeContainer else MaterialTheme.colorScheme.primaryContainer
-                    val selectedContent = if (isAlertTone) semantic.negative else MaterialTheme.colorScheme.onPrimaryContainer
-                    val selectedBorder = if (isAlertTone) semantic.negative.copy(alpha = 0.35f) else MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
-                    val chipInteraction = remember { MutableInteractionSource() }
+                    val selectedContainer = if (isAlertTone) semantic.negativeContainer else semantic.mintContainer
+                    val selectedContent = if (isAlertTone) semantic.negative else MaterialTheme.colorScheme.primary
+                    val selectedBorder = if (isAlertTone) semantic.negative.copy(alpha = 0.35f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                     FilterChip(
                         selected = isSelected,
-                        onClick = {
-                            FoodLensHaptics.tick(haptic)
-                            onToggle(key)
-                        },
-                        interactionSource = chipInteraction,
-                        modifier = Modifier.pressScale(chipInteraction, pressedScale = 0.94f),
+                        onClick = { onToggle(key) },
                         label = {
                             Text(
                                 text = title,
@@ -266,9 +259,9 @@ private fun PreferenceChipGroup(
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                             )
                         },
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(10.dp),
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = semantic.surfaceLow,
+                            containerColor = MaterialTheme.colorScheme.surface,
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             selectedContainerColor = selectedContainer,
                             selectedLabelColor = selectedContent
@@ -276,7 +269,7 @@ private fun PreferenceChipGroup(
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isSelected,
-                            borderColor = semantic.hairline,
+                            borderColor = semantic.subtleBorder,
                             selectedBorderColor = selectedBorder,
                             borderWidth = 0.5.dp,
                             selectedBorderWidth = 1.dp

@@ -3,20 +3,10 @@ package com.example.feature.product
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,10 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -89,37 +76,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.common.UiState
-import com.example.core.designsystem.DoubleBezelCard
 import com.example.core.designsystem.FoodLensCard
-import com.example.core.designsystem.FoodLensHaptics
-import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.FoodLensScoreRing
-import com.example.core.designsystem.FoodLensTopBar
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
-import com.example.core.designsystem.IconAmber
-import com.example.core.designsystem.IslandPrimaryButton
 import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MacroStackedBar
 import com.example.core.designsystem.MintAccent
 import com.example.core.designsystem.MintSoft
-import com.example.core.designsystem.NotFoundIllustration
 import com.example.core.designsystem.NovaStepGraphic
 import com.example.core.designsystem.NutriScoreC
 import com.example.core.designsystem.NutriScoreScaleRow
 import com.example.core.designsystem.ProductThumbnail
-import com.example.core.designsystem.PulsingDotsIndicator
-import com.example.core.designsystem.TagAmberBg
 import com.example.core.designsystem.ThemeToggleButton
-import com.example.core.designsystem.TonalIconBadge
 import com.example.core.designsystem.gradePlainDescription
 import com.example.core.designsystem.nutriScoreColor
-import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.processingPlainLabel
-import com.example.core.designsystem.rememberReducedMotion
-import com.example.core.designsystem.rememberTogglePopScale
-import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.data.repository.ProductLookupResult
 import com.example.domain.model.AiProductExplanation
@@ -162,8 +135,6 @@ fun ProductResultScreen(
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val reducedMotion = rememberReducedMotion()
     var selectedBasis by remember { mutableStateOf(NutritionBasis.PER_100G_OR_ML) }
     var selectedIngredient by remember { mutableStateOf<IngredientItem?>(null) }
     var showReportDialog by remember { mutableStateOf(false) }
@@ -195,35 +166,60 @@ fun ProductResultScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Unified Contextual Top Bar
-            FoodLensTopBar(
-                title = "Food Details",
-                subtitle = barcode,
-                subtitleIsMono = true,
-                onBack = onBack,
-                backTestTag = "product_back_button",
-                trailing = {
-                    ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
-                    if (currentProduct != null) {
-                        val bookmarkPop = rememberTogglePopScale(isFavorite)
-                        HeaderCircleButton(
-                            icon = if (isFavorite) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
-                            contentDescription = if (isFavorite) "Remove from saved" else "Save food",
-                            tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-                            onClick = {
-                                FoodLensHaptics.tick(haptic)
-                                onToggleFavorite(currentProduct)
-                            },
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    scaleX = bookmarkPop
-                                    scaleY = bookmarkPop
-                                }
-                                .testTag("product_favorite_button")
-                        )
+            // Contextual Top Bar matching Stitch ProductNutritionDetail.html
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            HeaderCircleButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                                onClick = onBack,
+                                modifier = Modifier.testTag("product_back_button")
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Food Details",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = barcode,
+                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                            if (currentProduct != null) {
+                                HeaderCircleButton(
+                                    icon = if (isFavorite) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                                    contentDescription = if (isFavorite) "Remove from saved" else "Save food",
+                                    tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+                                    onClick = { onToggleFavorite(currentProduct) },
+                                    modifier = Modifier.testTag("product_favorite_button")
+                                )
+                            }
+                        }
                     }
+                    HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
                 }
-            )
+            }
 
             Box(
                 modifier = Modifier
@@ -238,12 +234,8 @@ fun ProductResultScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            PulsingDotsIndicator(
-                                color = MaterialTheme.colorScheme.secondary,
-                                dotSize = 9.dp,
-                                spacing = 7.dp
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.height(14.dp))
                             Text(
                                 text = "Checking food details…",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -261,8 +253,21 @@ fun ProductResultScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            NotFoundIllustration()
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(18.dp))
                             Text(
                                 text = "We couldn't find this food",
                                 style = MaterialTheme.typography.headlineMedium,
@@ -308,14 +313,20 @@ fun ProductResultScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            TonalIconBadge(
-                                icon = Icons.Outlined.WarningAmber,
-                                tint = IconAmber,
-                                lightContainer = TagAmberBg,
-                                size = 76.dp,
-                                iconSize = 36.dp,
-                                cornerRadius = 22.dp
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(semantic.amberContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.WarningAmber,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp),
+                                    tint = semantic.amber
+                                )
+                            }
                             Spacer(modifier = Modifier.height(18.dp))
                             Text("No internet connection", style = MaterialTheme.typography.headlineMedium)
                             Spacer(modifier = Modifier.height(8.dp))
@@ -378,13 +389,9 @@ fun ProductResultScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            // 1. Double-Bezel Editorial Product Hero + Health Score Ring
+                            // 1. Editorial Product Hero + Circular Health Score Ring
                             item {
-                                DoubleBezelCard(
-                                    modifier = Modifier.staggeredEntrance(0),
-                                    outerRadius = 26.dp,
-                                    bezelPadding = 5.dp
-                                ) {
+                                FoodLensCard {
                                     Column(
                                         modifier = Modifier.padding(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -439,65 +446,11 @@ fun ProductResultScreen(
                                             Spacer(modifier = Modifier.width(8.dp))
                                             FoodLensScoreRing(
                                                 score = scoreResult.score,
-                                                label = if (scoreResult.score != null) "score" else "no data",
+                                                label = "score",
                                                 size = 64.dp,
                                                 strokeWidth = 5.dp,
                                                 captionText = "score"
                                             )
-                                        }
-
-                                        val hasAnyNutrient = product.nutritionPer100.let { n ->
-                                            listOf(
-                                                n.energyKcal, n.totalFatG, n.saturatedFatG,
-                                                n.carbohydratesG, n.totalSugarsG, n.addedSugarsG,
-                                                n.fiberG, n.proteinG, n.sodiumMg, n.saltG
-                                            ).any { it != null }
-                                        }
-                                        if (scoreResult.score == null) {
-                                            HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
-                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Row(
-                                                    verticalAlignment = Alignment.Top,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Info,
-                                                        contentDescription = null,
-                                                        tint = semantic.amber,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                    Text(
-                                                        text = if (!hasAnyNutrient) {
-                                                            "Open Food Facts doesn't have nutrition data for this product yet. ${scoreResult.methodologyCaption}"
-                                                        } else {
-                                                            scoreResult.methodologyCaption
-                                                        },
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                                OutlinedButton(
-                                                    onClick = { onScanLabel(product.barcode) },
-                                                    shape = CircleShape,
-                                                    border = BorderStroke(0.5.dp, semantic.subtleBorder),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(40.dp)
-                                                        .testTag("product_incomplete_scan_label_button")
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.QrCodeScanner,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(15.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                    Text(
-                                                        text = "Read food label to score",
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
-                                                }
-                                            }
                                         }
 
                                         // Attribute tags divider
@@ -604,9 +557,7 @@ fun ProductResultScreen(
                             // 2. Side-by-Side Nutrition Grade & How Processed Cards
                             item {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .staggeredEntrance(1),
+                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     // Food Grade A-E Card
@@ -683,9 +634,7 @@ fun ProductResultScreen(
                                     shape = RoundedCornerShape(20.dp),
                                     color = semantic.heroInk,
                                     border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .staggeredEntrance(2)
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(16.dp),
@@ -707,8 +656,8 @@ fun ProductResultScreen(
                                                     modifier = Modifier.size(19.dp)
                                                 )
                                                 Text(
-                                                    text = "Quick takeaway",
-                                                    style = MaterialTheme.typography.labelMedium,
+                                                    text = "QUICK TAKEAWAY",
+                                                    style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = if (semantic.isDark) MintAccent else MintSoft
                                                 )
@@ -717,7 +666,7 @@ fun ProductResultScreen(
                                                 onClick = { onExplainWithAi(product) },
                                                 enabled = aiState !is UiState.Loading,
                                                 shape = CircleShape,
-                                                color = semantic.overlayGlass,
+                                                color = Color.White.copy(alpha = if (semantic.isDark) 0.1f else 0.14f),
                                                 modifier = Modifier.testTag("product_explain_ai_button")
                                             ) {
                                                 Text(
@@ -736,61 +685,45 @@ fun ProductResultScreen(
                                             color = if (semantic.isDark) {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             } else {
-                                                semantic.onHeroInk.copy(alpha = 0.94f)
+                                                Color.White.copy(alpha = 0.94f)
                                             }
                                         )
 
-                                        AnimatedContent(
-                                            targetState = aiState,
-                                            transitionSpec = {
-                                                if (reducedMotion) {
-                                                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                                                } else {
-                                                    (fadeIn(tween(260, easing = FoodLensMotion.StandardOutEasing)) +
-                                                        expandVertically(animationSpec = FoodLensMotion.gentleSpring())) togetherWith
-                                                        (fadeOut(tween(140)) + shrinkVertically())
-                                                }
-                                            },
-                                            label = "aiTakeawayTransition"
-                                        ) { currentAiState ->
-                                            when (currentAiState) {
-                                                is UiState.Loading -> Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                ) {
-                                                    PulsingDotsIndicator(
-                                                        color = MintAccent,
-                                                        dotSize = 6.dp,
-                                                        spacing = 4.dp
+                                        when (aiState) {
+                                            is UiState.Loading -> Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(14.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = MintAccent
+                                                )
+                                                Text(
+                                                    text = "Writing a simpler explanation…",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MintSoft
+                                                )
+                                            }
+                                            is UiState.Success -> {
+                                                if (aiState.data.summary.isNotBlank()) {
+                                                    HorizontalDivider(
+                                                        thickness = 0.5.dp,
+                                                        color = Color.White.copy(alpha = 0.16f)
                                                     )
                                                     Text(
-                                                        text = "Writing a simpler explanation…",
-                                                        style = MaterialTheme.typography.labelSmall,
+                                                        text = aiState.data.summary,
+                                                        style = MaterialTheme.typography.bodySmall,
                                                         color = MintSoft
                                                     )
                                                 }
-                                                is UiState.Success -> {
-                                                    if (currentAiState.data.summary.isNotBlank()) {
-                                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                            HorizontalDivider(
-                                                                thickness = 0.5.dp,
-                                                                color = semantic.overlayGlassBorder
-                                                            )
-                                                            Text(
-                                                                text = currentAiState.data.summary,
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = MintSoft
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                                is UiState.Error -> Text(
-                                                    text = "Could not load a simpler summary right now.",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = semantic.heroWarmWarning
-                                                )
-                                                UiState.Idle -> Unit
                                             }
+                                            is UiState.Error -> Text(
+                                                text = "Could not load a simpler summary right now.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFFFCD34D)
+                                            )
+                                            UiState.Idle -> Unit
                                         }
                                     }
                                 }
@@ -798,7 +731,7 @@ fun ProductResultScreen(
 
                             // 4. Nutrition Facts Card with Segmented Serving Toggle & Stacked Bar
                             item {
-                                FoodLensCard(modifier = Modifier.staggeredEntrance(3)) {
+                                FoodLensCard {
                                     Column(
                                         modifier = Modifier.padding(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -928,7 +861,7 @@ fun ProductResultScreen(
 
                             // 5. Expandable Accordions: Ingredients & Allergies + Extra Ingredients
                             item {
-                                GroupedListSection(modifier = Modifier.staggeredEntrance(4)) {
+                                GroupedListSection {
                                     // Ingredients & allergies
                                     Row(
                                         modifier = Modifier
@@ -967,16 +900,10 @@ fun ProductResultScreen(
                                                 )
                                             }
                                         }
-                                        val ingChevronRotation by animateFloatAsState(
-                                            targetValue = if (ingredientsExpanded) 180f else 0f,
-                                            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.snappySpring(),
-                                            label = "ingChevronRot"
-                                        )
                                         Icon(
-                                            imageVector = Icons.Rounded.ExpandMore,
+                                            imageVector = if (ingredientsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.graphicsLayer { rotationZ = ingChevronRotation }
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     AnimatedVisibility(visible = ingredientsExpanded) {
@@ -1063,16 +990,10 @@ fun ProductResultScreen(
                                                 )
                                             }
                                         }
-                                        val extrasChevronRotation by animateFloatAsState(
-                                            targetValue = if (extrasExpanded) 180f else 0f,
-                                            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.snappySpring(),
-                                            label = "extrasChevronRot"
-                                        )
                                         Icon(
-                                            imageVector = Icons.Rounded.ExpandMore,
+                                            imageVector = if (extrasExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.graphicsLayer { rotationZ = extrasChevronRotation }
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     AnimatedVisibility(visible = extrasExpanded) {
@@ -1128,17 +1049,13 @@ fun ProductResultScreen(
 
                             // 6. Healthier Swaps Card
                             item {
-                                val swapsInteraction = remember { MutableInteractionSource() }
                                 Surface(
                                     onClick = { onViewAlternatives(product.barcode) },
-                                    interactionSource = swapsInteraction,
                                     shape = RoundedCornerShape(20.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(0.5.dp, semantic.subtleBorder),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .staggeredEntrance(5)
-                                        .pressScale(swapsInteraction, pressedScale = 0.98f)
                                         .testTag("product_alternatives_button")
                                 ) {
                                     Row(
@@ -1257,7 +1174,7 @@ fun ProductResultScreen(
                 }
             }
 
-            // Sticky Bottom Action Bar with IslandPrimaryButton
+            // Sticky Bottom Action Bar matching Stitch ProductNutritionDetail.html
             if (currentProduct != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
@@ -1273,28 +1190,41 @@ fun ProductResultScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IslandPrimaryButton(
-                                label = "Compare food",
-                                trailingIcon = Icons.Outlined.CompareArrows,
+                            Surface(
                                 onClick = { onCompare(currentProduct) },
-                                height = 52.dp,
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(50.dp)
                                     .testTag("product_compare_button")
-                            )
-                            val shareInteraction = remember { MutableInteractionSource() }
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.CompareArrows,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Compare food",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            }
                             Surface(
-                                onClick = {
-                                    FoodLensHaptics.tick(haptic)
-                                    shareProduct(currentProduct)
-                                },
-                                interactionSource = shareInteraction,
+                                onClick = { shareProduct(currentProduct) },
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(0.75.dp, semantic.subtleBorder),
+                                border = BorderStroke(0.5.dp, semantic.subtleBorder),
                                 modifier = Modifier
-                                    .size(52.dp)
-                                    .pressScale(shareInteraction, pressedScale = 0.90f)
+                                    .size(50.dp)
                                     .testTag("product_share_button")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -1414,37 +1344,17 @@ private fun ServingPill(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val reducedMotion = rememberReducedMotion()
-    val haptic = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = if (reducedMotion) tween(0) else tween(200),
-        label = "servingPillBg"
-    )
-    val fgColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = if (reducedMotion) tween(0) else tween(200),
-        label = "servingPillFg"
-    )
     Surface(
-        onClick = {
-            if (!selected) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            }
-        },
-        interactionSource = interactionSource,
-        modifier = Modifier.pressScale(interactionSource, pressedScale = 0.93f),
+        onClick = onClick,
         shape = CircleShape,
-        color = bgColor
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = fgColor
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -1461,21 +1371,7 @@ private fun buildPlainTakeaway(
         parts.add("Watch out: ${assessment.concerns.first().lowercase()}.")
     }
     if (parts.isEmpty()) {
-        val hasAnyNutrient = product.nutritionPer100.let { n ->
-            listOf(
-                n.energyKcal, n.totalFatG, n.saturatedFatG,
-                n.carbohydratesG, n.totalSugarsG, n.addedSugarsG,
-                n.fiberG, n.proteinG, n.sodiumMg, n.saltG
-            ).any { it != null }
-        }
-        return when {
-            product.nutriScoreGrade == NutriScoreGrade.UNKNOWN && !hasAnyNutrient ->
-                "Nutrition facts aren't listed for ${product.name} yet. Scan the label on the back to calculate a score."
-            product.nutriScoreGrade == NutriScoreGrade.UNKNOWN ->
-                "No official grade is listed for ${product.name} yet. Check the nutrition facts below for the full picture."
-            else ->
-                "${product.name} is rated ${gradePlainDescription(product.nutriScoreGrade).lowercase()}. Check the nutrition list below for the full picture."
-        }
+        return "${product.name} is rated ${gradePlainDescription(product.nutriScoreGrade).lowercase()}. Check the nutrition list below for the full picture."
     }
     return parts.joinToString(" ")
 }

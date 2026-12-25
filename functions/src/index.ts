@@ -6,7 +6,7 @@ admin.initializeApp();
 
 const DATABASE_ID =
   process.env.FIRESTORE_DATABASE_ID ||
-  "ai-studio-android-foodlens-0f3c85d6-54e1-4db6-8a19-cfdd4dc7873c";
+  "ai-studio-android-foodlens-73a04ea9-ac64-414d-a834-3cc8e54c58e6";
 
 /**
  * Deletes all Firestore records owned by the authenticated caller and removes

@@ -10,13 +10,19 @@ import androidx.room.RoomDatabase
         CachedProductEntity::class,
         LocalHistoryEntity::class,
         LocalFavoriteEntity::class,
-        AiExplanationCacheEntity::class
+        AiExplanationCacheEntity::class,
+        MealLogEntity::class,
+        SavedMealMemoryEntity::class,
+        WaterLogEntity::class,
+        ExerciseLogEntity::class,
+        WeightLogEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class FoodLensDatabase : RoomDatabase() {
     abstract fun dao(): FoodLensDao
+    abstract fun nutritionDao(): NutritionDao
 
     companion object {
         @Volatile

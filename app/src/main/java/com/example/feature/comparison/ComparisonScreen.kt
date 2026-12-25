@@ -1,13 +1,9 @@
 package com.example.feature.comparison
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,19 +39,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.core.designsystem.BreathingIconBadge
-import com.example.core.designsystem.DecorativeCornerGlow
-import com.example.core.designsystem.DoubleBezelCard
-import com.example.core.designsystem.EmptyCompareIllustration
 import com.example.core.designsystem.FoodLensCard
-import com.example.core.designsystem.FoodLensMotion
-import com.example.core.designsystem.FoodLensSegmentedControl
-import com.example.core.designsystem.FoodLensTopBar
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
@@ -67,10 +53,7 @@ import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.NutriScoreC
 import com.example.core.designsystem.ProductThumbnail
 import com.example.core.designsystem.ThemeToggleButton
-import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.processingPlainLabel
-import com.example.core.designsystem.rememberReducedMotion
-import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.ComparisonMetric
 import com.example.domain.model.FoodProduct
@@ -103,8 +86,6 @@ fun ComparisonScreen(
 ) {
     BackHandler(onBack = onBack)
     val semantic = LocalFoodLensColors.current
-    val haptic = LocalHapticFeedback.current
-    val reducedMotion = rememberReducedMotion()
     var activeTab by remember { mutableStateOf(CompareFilterTab.ALL) }
     var replaceLeftNext by remember { mutableStateOf(false) }
 
@@ -119,22 +100,53 @@ fun ComparisonScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Unified Header
-            FoodLensTopBar(
-                title = "Side by Side",
-                subtitle = result?.basisLabel ?: "Compare two foods",
-                onBack = onBack,
-                trailing = {
-                    if (left != null || right != null) {
-                        HeaderCircleButton(
-                            icon = Icons.Outlined.Refresh,
-                            contentDescription = "Start over",
-                            onClick = onClear
-                        )
+            // Sticky Header
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            HeaderCircleButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                                onClick = onBack
+                            )
+                            Column {
+                                Text(
+                                    text = "Side by Side",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = result?.basisLabel ?: "Compare two foods",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (left != null || right != null) {
+                                HeaderCircleButton(
+                                    icon = Icons.Outlined.Refresh,
+                                    contentDescription = "Start over",
+                                    onClick = onClear
+                                )
+                            }
+                            ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                        }
                     }
-                    ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                    HorizontalDivider(thickness = 0.5.dp, color = semantic.subtleBorder)
                 }
-            )
+            }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -149,9 +161,7 @@ fun ComparisonScreen(
                 // 1. Side-by-Side Product Cards
                 item {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .staggeredEntrance(0),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CompareProductCard(
@@ -173,17 +183,36 @@ fun ComparisonScreen(
                     }
                 }
 
-                // 2. Spring-sliding Filter Control + Dual Horizontal Mirror Bar Charts
+                // 2. Filter Tabs + Dual Horizontal Mirror Bar Charts
                 if (result != null && left != null && right != null) {
                     item {
-                        FoodLensSegmentedControl(
-                            options = CompareFilterTab.entries,
-                            selected = activeTab,
-                            onSelect = { activeTab = it },
-                            labelProvider = { it.label },
-                            modifier = Modifier.staggeredEntrance(1),
-                            height = 42.dp
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CompareFilterTab.entries.forEach { tab ->
+                                val selected = activeTab == tab
+                                Surface(
+                                    onClick = { activeTab = tab },
+                                    shape = CircleShape,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                    border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
+                                ) {
+                                    Text(
+                                        text = tab.label,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     val displayedMetrics = result.metrics.filter { m ->
@@ -197,7 +226,7 @@ fun ComparisonScreen(
                     }
 
                     item {
-                        FoodLensCard(modifier = Modifier.staggeredEntrance(2)) {
+                        FoodLensCard {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -247,37 +276,31 @@ fun ComparisonScreen(
                     // 3. Deep Forest Verdict Card
                     item {
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = semantic.heroInk,
                             border = BorderStroke(0.5.dp, if (semantic.isDark) semantic.subtleBorder else semantic.heroInk),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .staggeredEntrance(3)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Box {
-                                DecorativeCornerGlow(
-                                    color = MintAccent,
-                                    alpha = if (semantic.isDark) 0.10f else 0.14f,
-                                    modifier = Modifier.matchParentSize()
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = MintAccent,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .size(20.dp)
                                 )
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    BreathingIconBadge(
-                                        icon = Icons.Outlined.AutoAwesome,
-                                        tint = MintAccent,
-                                        lightContainer = semantic.overlayGlass,
-                                        size = 38.dp
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "QUICK TAKEAWAY",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (semantic.isDark) MintAccent else MintSoft
                                     )
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(
-                                            text = "Quick takeaway",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (semantic.isDark) MintAccent else MintSoft
-                                        )
                                     val winnerName = when {
                                         leftIsWinner -> left.name
                                         rightIsWinner -> right.name
@@ -297,12 +320,11 @@ fun ComparisonScreen(
                                             color = if (semantic.isDark) {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             } else {
-                                                semantic.onHeroInk.copy(alpha = 0.92f)
+                                                Color.White.copy(alpha = 0.9f)
                                             }
                                         )
                                     }
                                 }
-                            }
                             }
                         }
                     }
@@ -354,27 +376,13 @@ fun ComparisonScreen(
 
                 if (recentItems.isEmpty()) {
                     item {
-                        FoodLensCard(modifier = Modifier.staggeredEntrance(2)) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                EmptyCompareIllustration()
-                                Text(
-                                    text = "Ready to compare",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Scan two foods to see which one has less sugar, more protein, and fewer extras.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                )
-                            }
+                        FoodLensCard {
+                            Text(
+                                text = "Scan two foods to see which one has less sugar, more protein, and fewer extras.",
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 } else {
@@ -435,13 +443,15 @@ private fun CompareProductCard(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalFoodLensColors.current
-    DoubleBezelCard(
+    Surface(
+        onClick = onClick,
         modifier = modifier,
-        outerRadius = 22.dp,
-        bezelPadding = 4.dp,
-        trayColor = if (isWinner) MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (semantic.isDark) 0.45f else 0.72f) else semantic.traySurface,
-        trayBorderColor = if (isWinner) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f) else semantic.subtleBorder,
-        onClick = onClick
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (isWinner) 2.dp else 0.5.dp,
+            color = if (isWinner) MaterialTheme.colorScheme.secondary else semantic.subtleBorder
+        )
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -605,19 +615,6 @@ private fun MirrorBarRow(
                 color = if (rightWins) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        val reducedMotion = rememberReducedMotion()
-        var barsGrown by remember(leftFrac, rightFrac) { mutableStateOf(reducedMotion) }
-        LaunchedEffect(leftFrac, rightFrac, reducedMotion) { barsGrown = true }
-        val animLeft by animateFloatAsState(
-            targetValue = if (barsGrown) leftFrac else 0f,
-            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
-            label = "cmpLeft_${metric.label}"
-        )
-        val animRight by animateFloatAsState(
-            targetValue = if (barsGrown) rightFrac else 0f,
-            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
-            label = "cmpRight_${metric.label}"
-        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -632,10 +629,10 @@ private fun MirrorBarRow(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                if (leftFrac > 0f && animLeft > 0f) {
+                if (leftFrac > 0f) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(animLeft.coerceIn(0.05f, 1f))
+                            .fillMaxWidth(leftFrac.coerceAtLeast(0.05f))
                             .height(8.dp)
                             .clip(RoundedCornerShape(topStart = 99.dp, bottomStart = 99.dp))
                             .background(leftColor)
@@ -650,10 +647,10 @@ private fun MirrorBarRow(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (rightFrac > 0f && animRight > 0f) {
+                if (rightFrac > 0f) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(animRight.coerceIn(0.05f, 1f))
+                            .fillMaxWidth(rightFrac.coerceAtLeast(0.05f))
                             .height(8.dp)
                             .clip(RoundedCornerShape(topEnd = 99.dp, bottomEnd = 99.dp))
                             .background(rightColor)

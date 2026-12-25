@@ -1,13 +1,9 @@
 package com.example.feature.history
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +29,6 @@ import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,13 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,24 +47,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.EmptySearchIllustration
 import com.example.core.designsystem.FoodLensCard
-import com.example.core.designsystem.FoodLensHaptics
-import com.example.core.designsystem.FoodLensMotion
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
 import com.example.core.designsystem.HeaderCircleButton
-import com.example.core.designsystem.InteractiveScannerIllustration
 import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.MonoTelemetryStyle
 import com.example.core.designsystem.NovaBadge
 import com.example.core.designsystem.NutriScoreBadge
 import com.example.core.designsystem.ProductThumbnail
@@ -84,9 +68,6 @@ import com.example.core.designsystem.TagGreenBg
 import com.example.core.designsystem.TagGreenFg
 import com.example.core.designsystem.ThemeToggleButton
 import com.example.core.designsystem.nutriScoreColor
-import com.example.core.designsystem.pressScale
-import com.example.core.designsystem.rememberReducedMotion
-import com.example.core.designsystem.staggeredEntrance
 import com.example.core.designsystem.tabular
 import com.example.domain.model.FoodProduct
 import com.example.domain.model.NutriScoreGrade
@@ -108,7 +89,6 @@ private enum class DirectoryChip(val key: String, val label: String) {
  * Stitch Screen 7: Scanned Foods Directory.
  * Features live search, category pills, sort & filter sheet, score bars, and plain English labels.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     items: List<ScanHistoryItem>,
@@ -132,8 +112,6 @@ fun HistoryScreen(
     var showSortSheet by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     val semantic = LocalFoodLensColors.current
-    val haptic = LocalHapticFeedback.current
-    val reducedMotion = rememberReducedMotion()
 
     val enriched = remember(items, cachedProducts, preferences) {
         items.map { item ->
@@ -232,14 +210,8 @@ fun HistoryScreen(
                                 onClick = { showClearConfirm = true }
                             )
                         }
-                        val sortInteraction = remember { MutableInteractionSource() }
                         Surface(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showSortSheet = true
-                            },
-                            interactionSource = sortInteraction,
-                            modifier = Modifier.pressScale(sortInteraction, pressedScale = 0.93f),
+                            onClick = { showSortSheet = true },
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(0.5.dp, semantic.subtleBorder)
@@ -312,36 +284,14 @@ fun HistoryScreen(
                 ) {
                     DirectoryChip.entries.forEach { chip ->
                         val selected = activeChip == chip
-                        val chipInteraction = remember { MutableInteractionSource() }
-                        val chipBg by animateColorAsState(
-                            targetValue = if (selected) {
+                        Surface(
+                            onClick = { activeChip = chip },
+                            shape = CircleShape,
+                            color = if (selected) {
                                 MaterialTheme.colorScheme.secondaryContainer
                             } else {
                                 MaterialTheme.colorScheme.surface
                             },
-                            animationSpec = if (reducedMotion) tween(0) else tween(200),
-                            label = "histChipBg_${chip.name}"
-                        )
-                        val chipFg by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = if (reducedMotion) tween(0) else tween(200),
-                            label = "histChipFg_${chip.name}"
-                        )
-                        Surface(
-                            onClick = {
-                                if (activeChip != chip) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    activeChip = chip
-                                }
-                            },
-                            interactionSource = chipInteraction,
-                            modifier = Modifier.pressScale(chipInteraction, pressedScale = 0.94f),
-                            shape = CircleShape,
-                            color = chipBg,
                             border = if (selected) null else BorderStroke(0.5.dp, semantic.subtleBorder)
                         ) {
                             Text(
@@ -349,7 +299,11 @@ fun HistoryScreen(
                                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = chipFg
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
                     }
@@ -379,7 +333,7 @@ fun HistoryScreen(
                 ) {
                     Text(
                         text = "${filtered.size} food${if (filtered.size == 1) "" else "s"}",
-                        style = MonoTelemetryStyle,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (filtered.isNotEmpty()) {
@@ -390,7 +344,7 @@ fun HistoryScreen(
                         if (summaryParts.isNotEmpty()) {
                             Text(
                                 text = summaryParts.joinToString(" · "),
-                                style = MonoTelemetryStyle,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -409,11 +363,12 @@ fun HistoryScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (items.isEmpty()) {
-                                InteractiveScannerIllustration(onTap = {})
-                            } else {
-                                EmptySearchIllustration()
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.SearchOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(34.dp)
+                            )
                             Text(
                                 text = if (items.isEmpty()) "No foods scanned yet" else "No matching foods",
                                 style = MaterialTheme.typography.titleMedium,
@@ -454,7 +409,7 @@ fun HistoryScreen(
                 }
             } else {
                 item {
-                    GroupedListSection(modifier = Modifier.staggeredEntrance(1)) {
+                    GroupedListSection {
                         filtered.forEachIndexed { idx, row ->
                             val item = row.item
                             val product = row.product
@@ -463,41 +418,9 @@ fun HistoryScreen(
                             val sugars = product?.nutritionPer100?.totalSugarsG
                             val fiber = product?.nutritionPer100?.fiberG
 
-                            val dismissState = rememberSwipeToDismissBoxState(
-                                confirmValueChange = { value ->
-                                    if (value == SwipeToDismissBoxValue.EndToStart) {
-                                        FoodLensHaptics.tick(haptic)
-                                        onDeleteItem(item.barcode)
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                            )
-                            SwipeToDismissBox(
-                                state = dismissState,
-                                enableDismissFromStartToEnd = false,
-                                backgroundContent = {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(semantic.negativeContainer)
-                                            .padding(horizontal = 20.dp),
-                                        contentAlignment = Alignment.CenterEnd
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Delete,
-                                            contentDescription = "Delete scan",
-                                            tint = semantic.negative,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
                                     .clickable { onProductClick(item.barcode) }
                                     .padding(start = 12.dp, end = 4.dp, top = 11.dp, bottom = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -534,14 +457,14 @@ fun HistoryScreen(
                                         if (sugars != null && sugars <= 5.0) {
                                             SoftTagPill(
                                                 text = "Low sugar",
-                                                backgroundColor = semantic.tagGreenBg,
-                                                contentColor = semantic.tagGreenFg
+                                                backgroundColor = if (semantic.isDark) Color(0xFF0B3B24) else TagGreenBg,
+                                                contentColor = if (semantic.isDark) Color(0xFF6EE7B7) else TagGreenFg
                                             )
                                         } else if (fiber != null && fiber >= 6.0) {
                                             SoftTagPill(
                                                 text = "High fiber",
-                                                backgroundColor = semantic.tagCyanBg,
-                                                contentColor = semantic.tagCyanFg
+                                                backgroundColor = if (semantic.isDark) Color(0xFF0E3240) else TagCyanBg,
+                                                contentColor = if (semantic.isDark) Color(0xFF67E8F9) else TagCyanFg
                                             )
                                         }
                                     }
@@ -566,13 +489,6 @@ fun HistoryScreen(
                                         NutriScoreBadge(item.nutriScoreGrade, compact = true)
                                     }
                                     row.score?.let { sc ->
-                                        var barShown by remember(sc) { mutableStateOf(reducedMotion) }
-                                        LaunchedEffect(sc, reducedMotion) { barShown = true }
-                                        val animatedFill by animateFloatAsState(
-                                            targetValue = if (barShown) (sc / 100f).coerceIn(0.05f, 1f) else 0.05f,
-                                            animationSpec = if (reducedMotion) tween(0) else FoodLensMotion.gentleSpring(),
-                                            label = "histScoreBar_${item.barcode}"
-                                        )
                                         Box(
                                             modifier = Modifier
                                                 .width(52.dp)
@@ -582,7 +498,7 @@ fun HistoryScreen(
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .fillMaxWidth(animatedFill.coerceIn(0.05f, 1f))
+                                                    .fillMaxWidth((sc / 100f).coerceIn(0.05f, 1f))
                                                     .height(5.dp)
                                                     .clip(CircleShape)
                                                     .background(gradeColor)
@@ -601,7 +517,6 @@ fun HistoryScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
-                            }
                             }
                             if (idx < filtered.lastIndex) {
                                 GroupedDivider(startIndent = 72.dp)

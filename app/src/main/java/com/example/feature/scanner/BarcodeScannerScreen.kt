@@ -20,7 +20,6 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -32,7 +31,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -96,14 +94,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
-import com.example.core.designsystem.FoodLensHaptics
-import com.example.core.designsystem.FoodLensSegmentedControl
-import com.example.core.designsystem.ForestDeep
-import com.example.core.designsystem.InteractiveScannerIllustration
-import com.example.core.designsystem.LocalFoodLensColors
 import com.example.core.designsystem.MintAccent
-import com.example.core.designsystem.pressScale
-import com.example.core.designsystem.rememberReducedMotion
 import com.example.core.utilities.BarcodeValidator
 import com.example.feature.home.ManualBarcodeDialog
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -175,7 +166,7 @@ fun BarcodeScannerScreen(
             val cleaned = BarcodeValidator.normalize(raw)
             val validation = BarcodeValidator.validate(cleaned)
             if (validation.isValid && scanLocked.compareAndSet(false, true)) {
-                FoodLensHaptics.confirm(haptic)
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onBarcodeDetected(validation.normalizedBarcode)
             }
         }
@@ -218,11 +209,10 @@ fun BarcodeScannerScreen(
         }
     }
 
-    val semantic = LocalFoodLensColors.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(semantic.overlayBackdrop)
+            .background(Color(0xFF070A08))
     ) {
         if (hasCameraPermission) {
             CameraPreviewWithAnalyzer(
@@ -243,8 +233,21 @@ fun BarcodeScannerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                InteractiveScannerIllustration(onTap = { permissionLauncher.launch(Manifest.permission.CAMERA) })
-                Spacer(modifier = Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CameraAlt,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(22.dp))
                 Text(
                     text = "Allow camera access",
                     style = MaterialTheme.typography.headlineMedium,
@@ -310,19 +313,19 @@ fun BarcodeScannerScreen(
         ) {
             Surface(
                 shape = CircleShape,
-                color = semantic.overlaySurface.copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, semantic.overlayBorder)
+                color = Color(0xFF121815).copy(alpha = 0.85f),
+                border = BorderStroke(1.dp, Color(0xFF232D28))
             ) {
                 IconButton(
                     onClick = onClose,
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .testTag("scanner_close_button")
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.action_close),
-                        tint = semantic.overlayContent,
+                        tint = Color(0xFFF3F5F4),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -331,29 +334,17 @@ fun BarcodeScannerScreen(
             if (hasCameraPermission) {
                 Surface(
                     shape = CircleShape,
-                    color = semantic.overlaySurface.copy(alpha = 0.88f),
-                    border = BorderStroke(1.dp, semantic.overlayBorder)
+                    color = Color(0xFF121815).copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, Color(0xFF232D28))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val reducedMotion = rememberReducedMotion()
-                        val dotTransition = rememberInfiniteTransition(label = "readyDotPulse")
-                        val dotAlpha by dotTransition.animateFloat(
-                            initialValue = 1f,
-                            targetValue = 0.35f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
-                                repeatMode = RepeatMode.Reverse
-                            ),
-                            label = "readyDotAlpha"
-                        )
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
-                                .graphicsLayer { alpha = if (reducedMotion) 1f else dotAlpha }
                                 .clip(CircleShape)
                                 .background(MintAccent)
                         )
@@ -361,7 +352,7 @@ fun BarcodeScannerScreen(
                             text = "Ready to scan",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = semantic.overlayContent
+                            color = Color(0xFFF3F5F4)
                         )
                     }
                 }
@@ -369,10 +360,10 @@ fun BarcodeScannerScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         shape = CircleShape,
-                        color = semantic.overlaySurface.copy(alpha = 0.88f),
+                        color = Color(0xFF121815).copy(alpha = 0.85f),
                         border = BorderStroke(
                             1.dp,
-                            if (torchEnabled) MintAccent.copy(alpha = 0.72f) else semantic.overlayBorder
+                            if (torchEnabled) MintAccent.copy(alpha = 0.7f) else Color(0xFF232D28)
                         )
                     ) {
                         IconButton(
@@ -382,13 +373,13 @@ fun BarcodeScannerScreen(
                                 cameraRef?.cameraControl?.enableTorch(next)
                             },
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(40.dp)
                                 .testTag("scanner_torch_button")
                         ) {
                             Icon(
                                 imageVector = if (torchEnabled) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
                                 contentDescription = "Toggle flashlight",
-                                tint = if (torchEnabled) MintAccent else semantic.overlayContent,
+                                tint = if (torchEnabled) MintAccent else Color(0xFFF3F5F4),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -396,17 +387,17 @@ fun BarcodeScannerScreen(
 
                     Surface(
                         shape = CircleShape,
-                        color = semantic.overlaySurface.copy(alpha = 0.88f),
-                        border = BorderStroke(1.dp, semantic.overlayBorder)
+                        color = Color(0xFF121815).copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, Color(0xFF232D28))
                     ) {
                         IconButton(
                             onClick = { showManualDialog = true },
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Keyboard,
                                 contentDescription = "Type barcode",
-                                tint = semantic.overlayContent,
+                                tint = Color(0xFFF3F5F4),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -429,65 +420,76 @@ fun BarcodeScannerScreen(
                 Text(
                     text = statusMessage ?: selectedMode.hint,
                     style = MaterialTheme.typography.labelMedium,
-                    color = semantic.overlayContent.copy(alpha = 0.94f),
+                    color = Color(0xFFF3F5F4).copy(alpha = 0.92f),
                     textAlign = TextAlign.Center
                 )
 
-                // Spring-sliding 3-Mode Segmented Switcher in biophilic moss glass
-                Box(modifier = Modifier.padding(horizontal = 4.dp)) {
-                    FoodLensSegmentedControl(
-                        options = ScannerMode.entries,
-                        selected = selectedMode,
-                        onSelect = { mode ->
-                            selectedMode = mode
-                            statusMessage = null
-                            if (mode == ScannerMode.PHOTO) {
-                                photoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                // 3-Mode Segmented Switcher matching Stitch
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF121815).copy(alpha = 0.90f),
+                    border = BorderStroke(1.dp, Color(0xFF232D28))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ScannerMode.entries.forEach { mode ->
+                            val selected = selectedMode == mode
+                            Surface(
+                                shape = CircleShape,
+                                color = if (selected) MintAccent else Color.Transparent,
+                                modifier = Modifier.clickable {
+                                    selectedMode = mode
+                                    statusMessage = null
+                                    if (mode == ScannerMode.PHOTO) {
+                                        photoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    } else if (mode == ScannerMode.LABEL && onOpenLabelScanner != null) {
+                                        onOpenLabelScanner()
+                                    }
+                                }
+                            ) {
+                                Text(
+                                    text = mode.label,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) Color(0xFF022C22) else Color(0xFF9CA8A2)
                                 )
-                            } else if (mode == ScannerMode.LABEL && onOpenLabelScanner != null) {
-                                onOpenLabelScanner()
                             }
-                        },
-                        labelProvider = { it.label },
-                        trackColor = semantic.overlaySurface.copy(alpha = 0.92f),
-                        activeColor = MintAccent,
-                        activeTextColor = semantic.onHeroAccent,
-                        inactiveTextColor = semantic.overlayMuted,
-                        height = 44.dp
-                    )
+                        }
+                    }
                 }
 
-                // Bottom Double-Bezel Dark Action Tray
+                // Bottom Frosted Action Card
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = semantic.overlaySurface.copy(alpha = 0.92f),
-                    border = BorderStroke(0.75.dp, semantic.overlayBorder),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF121815).copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, Color(0xFF232D28)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val galleryInteraction = remember { MutableInteractionSource() }
                         Surface(
                             onClick = {
-                                FoodLensHaptics.tick(haptic)
                                 photoPickerLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
-                            interactionSource = galleryInteraction,
                             shape = CircleShape,
-                            color = semantic.overlaySurfaceElevated,
-                            border = BorderStroke(0.75.dp, semantic.overlayBorderElevated),
+                            color = Color(0xFF19211D),
+                            border = BorderStroke(1.dp, Color(0xFF232D28)),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
-                                .pressScale(galleryInteraction, pressedScale = 0.96f)
+                                .height(46.dp)
                                 .testTag("scanner_gallery_button")
                         ) {
                             Row(
@@ -497,32 +499,26 @@ fun BarcodeScannerScreen(
                                 Icon(
                                     Icons.Outlined.PhotoLibrary,
                                     contentDescription = null,
-                                    tint = semantic.overlayContent,
+                                    tint = Color(0xFFF3F5F4),
                                     modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "Pick photo",
-                                    color = semantic.overlayContent,
+                                    color = Color(0xFFF3F5F4),
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
 
-                        val manualInteraction = remember { MutableInteractionSource() }
                         Surface(
-                            onClick = {
-                                FoodLensHaptics.tick(haptic)
-                                showManualDialog = true
-                            },
-                            interactionSource = manualInteraction,
+                            onClick = { showManualDialog = true },
                             shape = CircleShape,
                             color = MintAccent,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
-                                .pressScale(manualInteraction, pressedScale = 0.96f)
+                                .height(46.dp)
                                 .testTag("scanner_manual_button")
                         ) {
                             Row(
@@ -531,7 +527,7 @@ fun BarcodeScannerScreen(
                             ) {
                                 Text(
                                     text = "Type barcode",
-                                    color = ForestDeep,
+                                    color = Color(0xFF022C22),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -539,7 +535,7 @@ fun BarcodeScannerScreen(
                                 Icon(
                                     Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
-                                    tint = ForestDeep,
+                                    tint = Color(0xFF022C22),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -659,7 +655,6 @@ private fun ScannerOverlayFrame() {
         label = "bracketPulse"
     )
 
-    val semantic = LocalFoodLensColors.current
     Canvas(
         modifier = Modifier
             .fillMaxSize()
@@ -670,7 +665,7 @@ private fun ScannerOverlayFrame() {
         val left = (size.width - frameWidth) / 2f
         val top = (size.height - frameHeight) / 2f - 52.dp.toPx()
 
-        drawRect(color = semantic.overlayBackdrop.copy(alpha = 0.56f))
+        drawRect(color = Color(0xFF070A08).copy(alpha = 0.56f))
 
         drawRoundRect(
             color = Color.Transparent,

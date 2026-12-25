@@ -4,13 +4,18 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.domain.model.ActivityLevel
 import com.example.domain.model.AppLanguage
+import com.example.domain.model.NutritionGoalType
 import com.example.domain.model.ThemeMode
 import com.example.domain.model.UserDietaryPreferences
+import com.example.domain.model.UserNutritionTargets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,13 +28,10 @@ data class LocalAppSettings(
     val country: String = "IN",
     val dietaryPreferences: UserDietaryPreferences = UserDietaryPreferences(),
     val privacyAcceptedForPreferences: Boolean = false,
-    val homeStyle: String = HOME_STYLE_EDITORIAL
-) {
-    companion object {
-        const val HOME_STYLE_EDITORIAL = "editorial"
-        const val HOME_STYLE_DAILY_HUB = "daily_hub"
-    }
-}
+    val nutritionTargets: UserNutritionTargets = UserNutritionTargets(),
+    val isPremiumActive: Boolean = false,
+    val monthlyAiScansUsed: Int = 0
+)
 
 class AppPreferencesDataStore(private val context: Context) {
 
@@ -42,7 +44,24 @@ class AppPreferencesDataStore(private val context: Context) {
         val ALLERGENS = stringSetPreferencesKey("allergens")
         val NUTRITION_GOALS = stringSetPreferencesKey("nutrition_goals")
         val PRIVACY_ACCEPTED = booleanPreferencesKey("privacy_accepted_prefs")
-        val HOME_STYLE = stringPreferencesKey("home_style")
+
+        val CALORIE_TARGET = intPreferencesKey("calorie_target")
+        val PROTEIN_TARGET = intPreferencesKey("protein_target_g")
+        val CARBS_TARGET = intPreferencesKey("carbs_target_g")
+        val FAT_TARGET = intPreferencesKey("fat_target_g")
+        val FIBER_TARGET = intPreferencesKey("fiber_target_g")
+        val WATER_TARGET = intPreferencesKey("water_target_ml")
+        val WEIGHT_KG = doublePreferencesKey("weight_kg")
+        val TARGET_WEIGHT_KG = doublePreferencesKey("target_weight_kg")
+        val HEIGHT_CM = intPreferencesKey("height_cm")
+        val AGE_YEARS = intPreferencesKey("age_years")
+        val SEX_CALC = stringPreferencesKey("sex_calc")
+        val ACTIVITY_LEVEL = stringPreferencesKey("activity_level")
+        val GOAL_TYPE = stringPreferencesKey("goal_type")
+        val USE_METRIC = booleanPreferencesKey("use_metric")
+        val IS_MANUAL_TARGET = booleanPreferencesKey("is_manual_target")
+        val MONTHLY_AI_SCANS = intPreferencesKey("monthly_ai_scans")
+        val IS_PREMIUM = booleanPreferencesKey("is_premium")
     }
 
     val settingsFlow: Flow<LocalAppSettings> = context.foodLensDataStore.data.map { prefs ->
@@ -57,19 +76,26 @@ class AppPreferencesDataStore(private val context: Context) {
                 nutritionGoals = prefs[Keys.NUTRITION_GOALS] ?: emptySet()
             ),
             privacyAcceptedForPreferences = prefs[Keys.PRIVACY_ACCEPTED] ?: false,
-            homeStyle = prefs[Keys.HOME_STYLE]?.takeIf {
-                it == LocalAppSettings.HOME_STYLE_EDITORIAL || it == LocalAppSettings.HOME_STYLE_DAILY_HUB
-            } ?: LocalAppSettings.HOME_STYLE_EDITORIAL
+            nutritionTargets = UserNutritionTargets(
+                calorieTarget = prefs[Keys.CALORIE_TARGET] ?: 2000,
+                proteinTargetG = prefs[Keys.PROTEIN_TARGET] ?: 120,
+                carbsTargetG = prefs[Keys.CARBS_TARGET] ?: 220,
+                fatTargetG = prefs[Keys.FAT_TARGET] ?: 65,
+                fiberTargetG = prefs[Keys.FIBER_TARGET] ?: 30,
+                waterTargetMl = prefs[Keys.WATER_TARGET] ?: 2500,
+                weightKg = prefs[Keys.WEIGHT_KG] ?: 70.0,
+                targetWeightKg = prefs[Keys.TARGET_WEIGHT_KG] ?: 68.0,
+                heightCm = prefs[Keys.HEIGHT_CM] ?: 172,
+                ageYears = prefs[Keys.AGE_YEARS] ?: 28,
+                sexForCalculation = prefs[Keys.SEX_CALC] ?: "unspecified",
+                activityLevel = ActivityLevel.fromId(prefs[Keys.ACTIVITY_LEVEL]),
+                goalType = NutritionGoalType.fromId(prefs[Keys.GOAL_TYPE]),
+                useMetric = prefs[Keys.USE_METRIC] ?: true,
+                isManualOverride = prefs[Keys.IS_MANUAL_TARGET] ?: false
+            ),
+            isPremiumActive = prefs[Keys.IS_PREMIUM] ?: false,
+            monthlyAiScansUsed = prefs[Keys.MONTHLY_AI_SCANS] ?: 0
         )
-    }
-
-    suspend fun setHomeStyle(style: String) {
-        val safe = if (style == LocalAppSettings.HOME_STYLE_DAILY_HUB) {
-            LocalAppSettings.HOME_STYLE_DAILY_HUB
-        } else {
-            LocalAppSettings.HOME_STYLE_EDITORIAL
-        }
-        context.foodLensDataStore.edit { it[Keys.HOME_STYLE] = safe }
     }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
@@ -98,6 +124,32 @@ class AppPreferencesDataStore(private val context: Context) {
             it[Keys.ALLERGENS] = allergens
             it[Keys.NUTRITION_GOALS] = goals
             it[Keys.PRIVACY_ACCEPTED] = true
+        }
+    }
+
+    suspend fun saveNutritionTargets(targets: UserNutritionTargets) {
+        context.foodLensDataStore.edit {
+            it[Keys.CALORIE_TARGET] = targets.calorieTarget
+            it[Keys.PROTEIN_TARGET] = targets.proteinTargetG
+            it[Keys.CARBS_TARGET] = targets.carbsTargetG
+            it[Keys.FAT_TARGET] = targets.fatTargetG
+            it[Keys.FIBER_TARGET] = targets.fiberTargetG
+            it[Keys.WATER_TARGET] = targets.waterTargetMl
+            it[Keys.WEIGHT_KG] = targets.weightKg
+            it[Keys.TARGET_WEIGHT_KG] = targets.targetWeightKg
+            it[Keys.HEIGHT_CM] = targets.heightCm
+            it[Keys.AGE_YEARS] = targets.ageYears
+            it[Keys.SEX_CALC] = targets.sexForCalculation
+            it[Keys.ACTIVITY_LEVEL] = targets.activityLevel.id
+            it[Keys.GOAL_TYPE] = targets.goalType.id
+            it[Keys.USE_METRIC] = targets.useMetric
+            it[Keys.IS_MANUAL_TARGET] = targets.isManualOverride
+        }
+    }
+
+    suspend fun incrementMonthlyAiScans() {
+        context.foodLensDataStore.edit {
+            it[Keys.MONTHLY_AI_SCANS] = (it[Keys.MONTHLY_AI_SCANS] ?: 0) + 1
         }
     }
 

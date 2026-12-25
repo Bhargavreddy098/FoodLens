@@ -260,10 +260,6 @@ class FoodLensViewModel(
         viewModelScope.launch { prefsStore.setOnboardingCompleted(true) }
     }
 
-    fun setHomeStyle(style: String) {
-        viewModelScope.launch { prefsStore.setHomeStyle(style) }
-    }
-
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             prefsStore.setThemeMode(mode)

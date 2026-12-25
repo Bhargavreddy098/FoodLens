@@ -1,12 +1,29 @@
 package com.example.core.navigation
 
 object FoodLensRoutes {
-    const val HOME = "home"
-    const val DISCOVER = "discover"
-    const val HISTORY = "history"
+    // 5 primary destinations
+    const val HOME = "home"           // Today dashboard
+    const val HISTORY = "history"     // Diary / Scans history
+    const val INSIGHTS = "insights"   // Analytics, weight progress, weekly AI insights
+    const val PROFILE = "profile"     // Profile & settings
+
+    // Capture & Adaptive Meal Intelligence
     const val SCAN = "scan"
+    const val AI_MEAL_RESULT = "ai_meal_result"
+    const val DESCRIBE_MEAL = "describe_meal"
+    const val FOOD_SEARCH = "food_search"
+    const val QUICK_ADD = "quick_add"
+    const val SAVED_MEALS = "saved_meals"
+
+    // Daily tracking loggers (Cal AI screenshot #1 & #2 style)
+    const val EXERCISE = "exercise"
+    const val WATER = "water"
+    const val WEIGHT = "weight"
+    const val NUTRITION_GOALS = "nutrition_goals"
+
+    // Existing FoodLens barcode & label features preserved
+    const val DISCOVER = "discover"
     const val FAVORITES = "favorites"
-    const val PROFILE = "profile"
     const val PRODUCT_DETAIL = "product/{barcode}"
     const val LABEL_SCANNER = "label_scanner/{barcode}"
     const val COMPARE = "compare"

@@ -2,45 +2,37 @@ package com.example.feature.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.core.designsystem.DoubleBezelCard
+import com.example.R
 import com.example.core.designsystem.EyebrowLabel
-import com.example.core.designsystem.FoodLensBrandMark
-import com.example.core.designsystem.FoodLensTopBar
 import com.example.core.designsystem.GroupedDivider
 import com.example.core.designsystem.GroupedListSection
-import com.example.core.designsystem.LocalFoodLensColors
-import com.example.core.designsystem.PrivacyShieldIllustration
-import com.example.core.designsystem.staggeredEntrance
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutInfoScreen(
     topic: String,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
-    val semantic = LocalFoodLensColors.current
 
     val (eyebrow, title, sections) = when (topic) {
         "sources" -> Triple(
@@ -77,86 +69,55 @@ fun AboutInfoScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Box(modifier = Modifier.statusBarsPadding()) {
-                FoodLensTopBar(
-                    title = title,
-                    onBack = onBack
-                )
-            }
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
+                title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back)
+                        )
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                DoubleBezelCard(
-                    modifier = Modifier.staggeredEntrance(0),
-                    outerRadius = 24.dp,
-                    bezelPadding = 5.dp
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        if (topic == "sources" || topic == "methodology") {
-                            FoodLensBrandMark(size = 48.dp)
-                        } else {
-                            PrivacyShieldIllustration(sizeDp = 52.dp)
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            EyebrowLabel(text = eyebrow)
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
+                EyebrowLabel(
+                    text = eyebrow,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
             }
             item {
-                val rowIcon = when (topic) {
-                    "sources" -> Icons.Outlined.Description
-                    "methodology" -> Icons.Outlined.Science
-                    else -> Icons.Outlined.Shield
-                }
-                GroupedListSection(modifier = Modifier.staggeredEntrance(1)) {
+                GroupedListSection {
                     sections.forEachIndexed { index, (heading, body) ->
-                        Row(
+                        Column(
                             modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.Top
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(
-                                imageVector = rowIcon,
-                                contentDescription = null,
-                                tint = semantic.mutedText,
-                                modifier = Modifier
-                                    .padding(top = 2.dp)
-                                    .size(19.dp)
+                            Text(
+                                text = heading,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = heading,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = body,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                text = body,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         if (index < sections.lastIndex) {
-                            GroupedDivider(startIndent = 49.dp)
+                            GroupedDivider(startIndent = 16.dp)
                         }
                     }
                 }
